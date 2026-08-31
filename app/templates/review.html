@@ -10,9 +10,9 @@
     <button class="primary grade" id="revealBtn">Show answer</button>
   </div>
   <div class="btn-row hidden" id="gradeRow" style="display:none">
-    <button class="grade" data-grade="0">Again</button>
-    <button class="grade" data-grade="1">Good</button>
-    <button class="grade" data-grade="2">Easy</button>
+    <button class="grade again" data-grade="0">Again<span class="ivl">{{ intervals.again }}</span></button>
+    <button class="grade good" data-grade="1">Good<span class="ivl">{{ intervals.good }}</span></button>
+    <button class="grade easy" data-grade="2">Easy<span class="ivl">{{ intervals.easy }}</span></button>
   </div>
 </div>
 <p class="center quiet" style="margin-top:var(--space-3)">{{ remaining }} due</p>

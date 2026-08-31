@@ -120,6 +120,14 @@ async def api_tts(request: Request):
     return {"file": fname, "url": f"/media/{fname}"}
 
 
+@app.get("/api/senses")
+def api_senses(text: str):
+    """Distinct dictionary senses for the chooser (空 → そら/から/あき)."""
+    if not _dict_ready:
+        return {"ready": False, "senses": []}
+    return {"ready": True, "senses": dict_lookup.senses(dict_conn, text)}
+
+
 @app.post("/api/selfmine")
 async def api_selfmine(request: Request):
     """Turn a bare word into a fully fledged mined card."""
@@ -130,7 +138,7 @@ async def api_selfmine(request: Request):
     hits = dict_lookup.lookup(dict_conn, word, limit=1) if _dict_ready else []
     card = selfmine.generate_card(
         word, hits, registry, MEDIA_DIR, provider=body.get("provider"),
-        tts_registry=tts_registry)
+        tts_registry=tts_registry, sense=body.get("sense"))
     try:
         nid = dbmod.add_note(conn, deck=body.get("deck", "SelfMined"),
                              model="Self Mine", fields=card["fields"],
@@ -155,15 +163,18 @@ def review_page(request: Request):
     due = scheduler.due_notes(conn, limit=1)
     card = None
     remaining = 0
+    intervals = {}
     if due:
         note = dbmod.notes_info(conn, [due[0]])
         if note:
             fields = {k: v["value"] for k, v in note[0]["fields"].items()}
             built = cardbuilder.build_card(fields)
             card = {"note_id": due[0], **built}
+            intervals = scheduler.preview_intervals(conn, due[0])
         remaining = scheduler.stats(conn)["due"]
     return templates.TemplateResponse(request, "review.html", {
-        "prefs": _prefs(), "page": "review", "card": card, "remaining": remaining,
+        "prefs": _prefs(), "page": "review", "card": card,
+        "remaining": remaining, "intervals": intervals,
     })
 
 

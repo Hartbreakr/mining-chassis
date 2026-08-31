@@ -73,9 +73,13 @@ def _http_fetch(url: str, binary: bool = False):
 
 def generate_card(word: str, dict_hits: list, registry, media_dir,
                   provider: str | None = None, fetcher=None,
-                  tts_registry=None) -> dict:
-    """Build the full field set for a self-mined note."""
-    entry = dict_hits[0] if dict_hits else None
+                  tts_registry=None, sense: dict | None = None) -> dict:
+    """Build the full field set for a self-mined note.
+
+    ``sense`` (a {reading, gloss} dict) pins the chosen dictionary sense —
+    the chooser flow passes it so ambiguous words never get guessed.
+    """
+    entry = sense or (dict_hits[0] if dict_hits else None)
     reading = entry["reading"] if entry else ""
     meaning = entry["gloss"] if entry else ""
 

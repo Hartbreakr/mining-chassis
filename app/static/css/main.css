@@ -53,7 +53,22 @@ button, .btn {
 }
 button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-button.grade { min-width: 108px; padding: var(--space-3) var(--space-3); font-size: 1.05rem; }
+button.grade { min-width: 108px; padding: var(--space-2) var(--space-3); font-size: 1.05rem; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.grade .ivl { font-size: .75rem; color: var(--muted); }
+.grade.again:hover { border-color: #c0605a; }
+.grade.easy:hover { border-color: #5a8ac0; }
+.btn.big { font-size: 1.1rem; padding: var(--space-2) var(--space-4); }
+
+/* dashboard stats */
+.statgrid { display: flex; gap: var(--space-3); justify-content: center; flex-wrap: wrap; }
+.stat { display: flex; flex-direction: column; min-width: 84px; }
+.stat-num { font-size: 1.7rem; font-weight: 600; color: var(--accent); }
+.stat-label { font-size: .8rem; color: var(--muted); }
+
+/* sense chooser */
+.sense-btn { display: flex; align-items: baseline; gap: var(--space-3); width: 100%; text-align: left; }
+.sense-reading { font-family: var(--font-jp); font-size: 1.2rem; color: var(--accent); min-width: 90px; }
+.sense-gloss { color: var(--muted); font-size: .95rem; }
 
 .quiet { color: var(--muted); font-size: .9rem; }
 .center { text-align: center; }

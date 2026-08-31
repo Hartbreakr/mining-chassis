@@ -4,8 +4,18 @@
 <div class="stack">
   <div class="panel center stack">
     <h1 style="font-weight:600">こんにちは。</h1>
-    <p class="quiet">{{ stats.total }} cards mined · {{ stats.due }} due now</p>
-    <p><a class="btn primary" href="/review" style="text-decoration:none">Start review</a></p>
+    <div class="statgrid">
+      <div class="stat"><span class="stat-num">{{ stats.due }}</span><span class="stat-label">due now</span></div>
+      <div class="stat"><span class="stat-num">{{ stats.mined_today }}</span><span class="stat-label">mined today</span></div>
+      <div class="stat"><span class="stat-num">{{ stats.learned }}</span><span class="stat-label">learning</span></div>
+      <div class="stat"><span class="stat-num">{{ stats.total }}</span><span class="stat-label">total cards</span></div>
+    </div>
+    {% if stats.due > 0 %}
+    <p><a class="btn primary big" href="/review" style="text-decoration:none">Review {{ stats.due }} card{{ 's' if stats.due != 1 else '' }}</a></p>
+    {% else %}
+    <p class="quiet">Nothing due{% if stats.next_due_hours %} — next review in ~{{ stats.next_due_hours }}h{% endif %}.</p>
+    <p><a class="btn primary big" href="/mine" style="text-decoration:none">Mine a word</a></p>
+    {% endif %}
   </div>
   <div class="panel">
     <p class="section-title">Mining endpoint</p>

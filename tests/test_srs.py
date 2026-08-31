@@ -32,7 +32,20 @@ def test_review_persists_and_dequeues(tmp_path):
     out = review(conn, nid, GOOD)
     assert out["repetitions"] == 1
     assert due_notes(conn) == []          # now scheduled in the future
-    assert stats(conn) == {"total": 1, "due": 0}
+    s = stats(conn)
+    assert s["total"] == 1 and s["due"] == 0
+    assert s["mined_today"] == 1
+    assert s["next_due_hours"] is not None
+
+
+def test_preview_intervals(tmp_path):
+    from app.plugins.srs.scheduler import preview_intervals
+    conn = init_db(tmp_path / "t.db")
+    nid = add_note(conn, "Default", "Basic", {"Front": "x", "Back": "y"})
+    p = preview_intervals(conn, nid)
+    assert set(p) == {"again", "good", "easy"}
+    assert p["again"].endswith("m")       # ~10 minutes
+    assert p["good"] == "1d"
 
 
 def test_build_card_highlights_target():

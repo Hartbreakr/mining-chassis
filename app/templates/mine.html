@@ -4,13 +4,19 @@
 <div class="panel stack">
   <p class="section-title">Self mine</p>
   <p class="quiet">Type a word — the chassis builds a complete card: reading,
-    meaning, example sentence, explanation, and a picture.</p>
+    meaning, example sentence, explanation, picture, and audio.</p>
   <div class="field" style="justify-content:flex-start">
     <input type="text" id="word" placeholder="猫 / ねこ / 好き ..."
            style="flex:1; font-family: var(--font-jp); font-size:1.2rem; padding: var(--space-2); background: var(--surface); color: var(--text); border:1px solid var(--border); border-radius:8px">
     <button class="primary" id="mineBtn">Mine it</button>
   </div>
   <p class="quiet" id="status" style="display:none"></p>
+</div>
+
+<!-- sense chooser: shown only when the word has multiple readings -->
+<div class="panel stack" id="senses" style="display:none; margin-top:var(--space-3)">
+  <p class="section-title">Which sense?</p>
+  <div id="senseList" class="stack"></div>
 </div>
 
 <div class="panel review-card" id="result" style="display:none; margin-top:var(--space-3)">
@@ -24,22 +30,56 @@
 const btn = document.getElementById('mineBtn');
 const word = document.getElementById('word');
 const status = document.getElementById('status');
+const sensesPanel = document.getElementById('senses');
+const senseList = document.getElementById('senseList');
+
+function setStatus(msg) { status.style.display = 'block'; status.textContent = msg; }
+
 async function mine() {
   const w = word.value.trim();
   if (!w) return;
+  sensesPanel.style.display = 'none';
+  document.getElementById('result').style.display = 'none';
   btn.disabled = true;
-  status.style.display = 'block';
-  status.textContent = 'Generating card… (dictionary + LLM + image, can take a moment)';
+  try {
+    // step 1: check for ambiguity (Yomitan-style: human picks the sense)
+    const sr = await fetch('/api/senses?text=' + encodeURIComponent(w));
+    const sd = await sr.json();
+    const senses = sd.senses || [];
+    if (senses.length > 1) {
+      setStatus('This word has ' + senses.length + ' readings — pick one:');
+      senseList.innerHTML = '';
+      senses.forEach(s => {
+        const b = document.createElement('button');
+        b.className = 'sense-btn';
+        b.innerHTML = `<span class="sense-reading">${s.reading}</span>` +
+                      `<span class="sense-gloss">${s.gloss.split(';').slice(0,3).join(';')}</span>`;
+        b.onclick = () => generate(w, s);
+        senseList.appendChild(b);
+      });
+      sensesPanel.style.display = 'block';
+      btn.disabled = false;
+      return;
+    }
+    await generate(w, senses[0] || null);
+  } catch (e) { setStatus('⚠ ' + e); btn.disabled = false; }
+}
+
+async function generate(w, sense) {
+  sensesPanel.style.display = 'none';
+  btn.disabled = true;
+  setStatus('Generating card… (dictionary + LLM + image + audio, can take a moment)');
   try {
     const r = await fetch('/api/selfmine', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({word: w})
+      body: JSON.stringify({word: w, sense: sense})
     });
     const data = await r.json();
-    if (data.error) { status.textContent = '⚠ ' + data.error; return; }
-    status.textContent = data.llm_used
-      ? '✓ Card created' + (data.image ? ' with picture' : ' (no image found)')
-      : '✓ Card created from dictionary only' + (data.llm_error ? ' — LLM unavailable: ' + data.llm_error : '');
+    if (data.error) { setStatus('⚠ ' + data.error); return; }
+    setStatus('✓ Card created' +
+      (data.image ? ' · picture' : '') +
+      (data.audio ? ' · audio' : '') +
+      (!data.llm_used ? ' (dictionary only' + (data.llm_error ? ' — LLM: ' + data.llm_error : '') + ')' : ''));
     const f = data.fields;
     document.getElementById('rFront').innerHTML =
       `<b class="target">${f.Expression}</b>` + (f.Sentence ? `<div style="font-size:1.1rem; margin-top:8px">${f.Sentence}</div>` : '');
@@ -48,10 +88,12 @@ async function mine() {
       (f.Meaning ? `<div class="meaning">${f.Meaning}</div>` : '') +
       (f.SentenceEn ? `<div class="meaning quiet">${f.SentenceEn}</div>` : '') +
       (f.Explanation ? `<div class="explanation">${f.Explanation}</div>` : '') +
-      (data.image ? `<img class="card-pic" src="/media/${data.image}">` : '');
+      (data.image ? `<img class="card-pic" src="/media/${data.image}">` : '') +
+      (data.audio ? `<div><audio controls src="/media/${data.audio}"></audio></div>` : '') +
+      (data.sentence_audio ? `<div><audio controls src="/media/${data.sentence_audio}"></audio></div>` : '');
     document.getElementById('result').style.display = 'block';
     word.value = '';
-  } catch (e) { status.textContent = '⚠ ' + e; }
+  } catch (e) { setStatus('⚠ ' + e); }
   finally { btn.disabled = false; }
 }
 btn.onclick = mine;

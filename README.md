@@ -11,8 +11,11 @@ Yomitan / asbplayer / mpvacious
         │  (AnkiConnect JSON-RPC, port 8765)
         ▼
    MINING CHASSIS
-   ├─ Dictionary  — JMdict (EDRDG, CC BY-SA 4.0), /api/lookup
+   ├─ Dictionary  — JMdict (EDRDG, CC BY-SA 4.0), /api/lookup, /api/senses
+   ├─ Self-mine   — type a word → full card (sense chooser, LLM sentence
+   │                + explanation, CC-licensed picture, TTS audio) at /mine
    ├─ Dig deeper  — pluggable LLM providers, /api/dig
+   ├─ TTS         — pluggable engines (edge-tts default), /api/tts
    ├─ SRS         — SM-2 scheduler + web review UI at /review
    └─ Settings    — theme, accent, density, provider at /settings
 ```
@@ -82,9 +85,26 @@ curl -X POST localhost:8765/api/dig -H 'Content-Type: application/json' \
 | `POST /` | AnkiConnect JSON-RPC (v6 subset: addNote, findNotes, multi, ...) |
 | `GET /healthz` | health + dictionary/provider status |
 | `GET /api/lookup?text=猫` | JMdict lookup |
+| `GET /api/senses?text=空` | distinct readings for the sense chooser |
+| `POST /api/selfmine` | word → complete card (sense, sentence, image, audio) |
 | `POST /api/dig` | LLM nuance explanation |
+| `POST /api/tts` | text → speech (pluggable engines, edge-tts default) |
 | `POST /api/review` | SRS grade (0 again / 1 good / 2 easy) |
-| `/`, `/review`, `/settings` | web UI |
+| `/`, `/mine`, `/review`, `/settings` | web UI |
+
+## TTS providers
+
+Same open pattern as LLM providers, in `providers.yaml`:
+
+```yaml
+tts_active: edge
+tts_providers:
+  edge:            # default — free MS neural voices, no key (ja-JP-NanamiNeural)
+    type: command
+    cmd: [null, -m, edge_tts, --voice, ja-JP-NanamiNeural,
+          --text, "{text}", --write-media, "{out}"]
+  # any CLI with {text} and {out} placeholders works (piper, say, ...)
+```
 
 ## Environment
 
