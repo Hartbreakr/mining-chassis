@@ -14,6 +14,7 @@ dependencies = [
     "jinja2",
     "pyyaml",
     "python-multipart",
+    "edge-tts",
 ]
 
 [project.scripts]
@@ -22,7 +23,7 @@ mining-chassis = "app.main:main"
 [tool.setuptools]
 packages = ["app", "app.plugins", "app.plugins.dictionary",
             "app.plugins.explainer", "app.plugins.explainer.providers",
-            "app.plugins.selfmine", "app.plugins.srs"]
+            "app.plugins.selfmine", "app.plugins.srs", "app.plugins.tts"]
 
 [tool.setuptools.package-data]
 app = ["templates/*.html", "static/css/*.css", "static/js/*.js"]

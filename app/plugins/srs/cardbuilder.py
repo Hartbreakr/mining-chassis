@@ -22,12 +22,22 @@ def _audio_src(value: str) -> str:
     return m.group(1) if m else ""
 
 
+def _all_audio(fields: dict) -> list[str]:
+    """Every distinct [sound:...] across audio fields, in key order."""
+    out = []
+    for k in AUDIO_KEYS:
+        src = _audio_src(str(fields.get(k, "")))
+        if src and src not in out:
+            out.append(src)
+    return out
+
+
 def build_card(fields: dict) -> dict:
     sentence = _pick(fields, SENTENCE_KEYS)
     target = _pick(fields, TARGET_KEYS)
     reading = _pick(fields, READING_KEYS)
     meaning = _pick(fields, MEANING_KEYS)
-    audio = _audio_src(_pick(fields, AUDIO_KEYS))
+    audios = _all_audio(fields)
 
     if sentence and target and target in sentence:
         front_html = html.escape(sentence).replace(
@@ -48,7 +58,7 @@ def build_card(fields: dict) -> dict:
     m_pic = re.search(r'src="([^"]+)"', str(pic))
     if m_pic:
         back_parts.append(f'<img class="card-pic" src="/media/{html.escape(m_pic.group(1))}">')
-    if audio:
+    for audio in audios:
         back_parts.append(
             f'<audio controls src="/media/{html.escape(audio)}"></audio>')
 

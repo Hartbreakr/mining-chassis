@@ -23,6 +23,7 @@ from .plugins.explainer import llm as explainer
 from .plugins.explainer.registry import ProviderRegistry
 from .plugins.selfmine import generator as selfmine
 from .plugins.srs import cardbuilder, scheduler
+from .plugins.tts.engine import TTSRegistry, speak_to_media
 
 BASE = Path(__file__).resolve().parent
 
@@ -34,6 +35,10 @@ templates = Jinja2Templates(directory=str(BASE / "templates"))
 conn = dbmod.init_db(DB_PATH)
 dict_conn = dict_loader.init_dict_db(DICT_DB_PATH)
 registry = ProviderRegistry(PROVIDERS_YAML)
+import yaml as _yaml
+tts_registry = TTSRegistry(
+    _yaml.safe_load(PROVIDERS_YAML.read_text(encoding="utf-8"))
+    if PROVIDERS_YAML.exists() else None)
 _dict_ready = dict_loader.is_loaded(dict_conn)
 
 
@@ -100,6 +105,21 @@ async def api_review(request: Request):
     return scheduler.review(conn, int(body["note_id"]), int(body["grade"]))
 
 
+@app.post("/api/tts")
+async def api_tts(request: Request):
+    """Synthesize any text to audio via the pluggable TTS providers."""
+    body = await request.json()
+    text = (body.get("text") or "").strip()
+    if not text:
+        return JSONResponse({"error": "text is required"}, status_code=400)
+    fname = speak_to_media(tts_registry, text, MEDIA_DIR, provider=body.get("provider"))
+    if not fname:
+        return JSONResponse(
+            {"error": f"tts failed (providers: {tts_registry.names()})"},
+            status_code=502)
+    return {"file": fname, "url": f"/media/{fname}"}
+
+
 @app.post("/api/selfmine")
 async def api_selfmine(request: Request):
     """Turn a bare word into a fully fledged mined card."""
@@ -109,7 +129,8 @@ async def api_selfmine(request: Request):
         return JSONResponse({"error": "word is required"}, status_code=400)
     hits = dict_lookup.lookup(dict_conn, word, limit=1) if _dict_ready else []
     card = selfmine.generate_card(
-        word, hits, registry, MEDIA_DIR, provider=body.get("provider"))
+        word, hits, registry, MEDIA_DIR, provider=body.get("provider"),
+        tts_registry=tts_registry)
     try:
         nid = dbmod.add_note(conn, deck=body.get("deck", "SelfMined"),
                              model="Self Mine", fields=card["fields"],

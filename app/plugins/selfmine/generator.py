@@ -72,7 +72,8 @@ def _http_fetch(url: str, binary: bool = False):
 
 
 def generate_card(word: str, dict_hits: list, registry, media_dir,
-                  provider: str | None = None, fetcher=None) -> dict:
+                  provider: str | None = None, fetcher=None,
+                  tts_registry=None) -> dict:
     """Build the full field set for a self-mined note."""
     entry = dict_hits[0] if dict_hits else None
     reading = entry["reading"] if entry else ""
@@ -92,6 +93,14 @@ def generate_card(word: str, dict_hits: list, registry, media_dir,
     if query:
         image = fetch_image(query, media_dir, fetcher=fetcher)
 
+    audio = ""
+    sentence_audio = ""
+    if tts_registry is not None:
+        from ..tts.engine import speak_to_media
+        audio = speak_to_media(tts_registry, word, media_dir)
+        if llm.get("sentence"):
+            sentence_audio = speak_to_media(tts_registry, llm["sentence"], media_dir)
+
     fields = {
         "Expression": word,
         "Reading": reading,
@@ -100,6 +109,8 @@ def generate_card(word: str, dict_hits: list, registry, media_dir,
         "SentenceEn": llm.get("sentence_en", ""),
         "Explanation": llm.get("explanation", ""),
         "Picture": f'<img src="{image}">' if image else "",
+        "Audio": f"[sound:{audio}]" if audio else "",
+        "SentenceAudio": f"[sound:{sentence_audio}]" if sentence_audio else "",
     }
     return {"fields": fields, "llm_used": bool(llm), "llm_error": llm_error,
-            "image": image}
+            "image": image, "audio": audio, "sentence_audio": sentence_audio}
