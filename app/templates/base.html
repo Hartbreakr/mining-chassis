@@ -26,6 +26,17 @@
       document.documentElement.dataset.theme =
         matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
+    // compact audio buttons (cards render <button class="audio-btn" data-audio=...>)
+    let _player = null;
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('.audio-btn');
+      if (!btn) return;
+      if (_player) { _player.pause(); document.querySelectorAll('.audio-btn.playing').forEach(b => b.classList.remove('playing')); }
+      _player = new Audio(btn.dataset.audio);
+      btn.classList.add('playing');
+      _player.onended = () => btn.classList.remove('playing');
+      _player.play();
+    });
   </script>
   {% block scripts %}{% endblock %}
 </body>

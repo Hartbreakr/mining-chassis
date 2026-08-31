@@ -63,7 +63,8 @@ def test_build_card_highlights_target():
     assert "好きです" in card["front"]
     assert "ねこ" in card["back"]
     assert "cat" in card["back"]
-    assert 'src="/media/neko.mp3"' in card["back"]
+    assert 'data-audio="/media/neko.mp3"' in card["back"]   # compact audio button
+    assert "audio-btn" in card["back"]
 
 
 def test_build_card_minimal_fields():

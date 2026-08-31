@@ -92,8 +92,10 @@ async function generate(w, sense) {
       (f.SentenceEn ? `<div class="meaning quiet">${f.SentenceEn}</div>` : '') +
       (f.Explanation ? `<div class="explanation">${f.Explanation}</div>` : '') +
       (data.image ? `<img class="card-pic" src="/media/${data.image}">` : '') +
-      (data.audio ? `<div><audio controls src="/media/${data.audio}"></audio></div>` : '') +
-      (data.sentence_audio ? `<div><audio controls src="/media/${data.sentence_audio}"></audio></div>` : '');
+      ((data.audio || data.sentence_audio) ? `<div class="audio-row">` +
+        (data.audio ? `<button type="button" class="audio-btn" data-audio="/media/${data.audio}">&#9654; word</button>` : '') +
+        (data.sentence_audio ? `<button type="button" class="audio-btn" data-audio="/media/${data.sentence_audio}">&#9654; sentence</button>` : '') +
+        `</div>` : '');
     document.getElementById('result').style.display = 'block';
     word.value = '';
   } catch (e) { setStatus('⚠ ' + e); }

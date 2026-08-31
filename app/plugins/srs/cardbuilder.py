@@ -58,8 +58,12 @@ def build_card(fields: dict) -> dict:
     m_pic = re.search(r'src="([^"]+)"', str(pic))
     if m_pic:
         back_parts.append(f'<img class="card-pic" src="/media/{html.escape(m_pic.group(1))}">')
-    for audio in audios:
-        back_parts.append(
-            f'<audio controls src="/media/{html.escape(audio)}"></audio>')
+    audio_labels = {0: "word", 1: "sentence"}
+    if audios:
+        buttons = "".join(
+            f'<button type="button" class="audio-btn" data-audio="/media/{html.escape(a)}">'
+            f'&#9654; {audio_labels.get(i, "audio " + str(i + 1))}</button>'
+            for i, a in enumerate(audios))
+        back_parts.append(f'<div class="audio-row">{buttons}</div>')
 
     return {"front": front_html, "back": "\n".join(back_parts) or "<i>(no details)</i>"}
