@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="{{ prefs.theme }}" data-density="{{ prefs.density }}"
+      style="--accent: {{ prefs.accent }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mining Chassis{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="/">mining<span>chassis</span></a>
+    <nav>
+      <a href="/review" class="{{ 'active' if page == 'review' else '' }}">Review</a>
+      <a href="/settings" class="{{ 'active' if page == 'settings' else '' }}">Settings</a>
+    </nav>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer>self-hosted · JMdict © EDRDG (CC BY-SA 4.0)</footer>
+  <script>
+    // system theme resolution
+    if (document.documentElement.dataset.theme === 'system') {
+      document.documentElement.dataset.theme =
+        matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

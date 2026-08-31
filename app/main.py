@@ -1,0 +1,155 @@
+"""Mining Chassis — an AnkiConnect-compatible, self-hosted language mining hub.
+
+POST /            AnkiConnect JSON-RPC (Yomitan, asbplayer, mpvacious point here)
+GET  /healthz     health check
+GET  /api/lookup  dictionary lookup (JMdict)
+POST /api/dig     LLM dig-deeper explanation via pluggable providers
+POST /api/review  SRS grade submission
+GET  /, /review, /settings   web UI
+"""
+import threading
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pathlib import Path
+
+from . import ankiconnect, db as dbmod
+from .config import DATA_DIR, DB_PATH, DICT_DB_PATH, MEDIA_DIR, PROVIDERS_YAML, HOST, PORT
+from .plugins.dictionary import loader as dict_loader
+from .plugins.dictionary import lookup as dict_lookup
+from .plugins.explainer import llm as explainer
+from .plugins.explainer.registry import ProviderRegistry
+from .plugins.srs import cardbuilder, scheduler
+
+BASE = Path(__file__).resolve().parent
+
+app = FastAPI(title="Mining Chassis")
+app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
+app.mount("/media", StaticFiles(directory=str(MEDIA_DIR)), name="media")
+templates = Jinja2Templates(directory=str(BASE / "templates"))
+
+conn = dbmod.init_db(DB_PATH)
+dict_conn = dict_loader.init_dict_db(DICT_DB_PATH)
+registry = ProviderRegistry(PROVIDERS_YAML)
+_dict_ready = dict_loader.is_loaded(dict_conn)
+
+
+def _load_dictionary_bg():
+    global _dict_ready
+    _dict_ready = dict_loader.ensure_dictionary(dict_conn, DATA_DIR)
+
+
+if not _dict_ready:
+    threading.Thread(target=_load_dictionary_bg, daemon=True).start()
+
+
+def _prefs() -> dict:
+    return {
+        "theme": dbmod.get_pref(conn, "theme", "system"),
+        "accent": dbmod.get_pref(conn, "accent", "#7c9070"),
+        "density": dbmod.get_pref(conn, "density", "comfortable"),
+    }
+
+
+# ---------- AnkiConnect ----------
+
+@app.post("/")
+async def ankiconnect_endpoint(request: Request):
+    body = await request.json()
+    return JSONResponse(ankiconnect.handle(conn, body))
+
+
+@app.get("/healthz")
+def health():
+    return {"status": "ok", "service": "mining-chassis",
+            "dictionary_loaded": _dict_ready, "providers": registry.names()}
+
+
+# ---------- API ----------
+
+@app.get("/api/lookup")
+def api_lookup(text: str):
+    if not _dict_ready:
+        return {"ready": False, "results": [],
+                "note": "dictionary still downloading/indexing; try again shortly"}
+    return {"ready": True, "results": dict_lookup.lookup(dict_conn, text)}
+
+
+@app.post("/api/dig")
+async def api_dig(request: Request):
+    body = await request.json()
+    text = body.get("text", "")
+    sentence = body.get("sentence", "")
+    provider = body.get("provider")
+    entry = None
+    if _dict_ready:
+        hits = dict_lookup.lookup(dict_conn, text, limit=1)
+        entry = hits[0] if hits else None
+    try:
+        return explainer.explain(registry, text, entry, sentence, provider)
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)}, status_code=502)
+
+
+@app.post("/api/review")
+async def api_review(request: Request):
+    body = await request.json()
+    return scheduler.review(conn, int(body["note_id"]), int(body["grade"]))
+
+
+# ---------- UI ----------
+
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request):
+    return templates.TemplateResponse(request, "index.html", {
+        "prefs": _prefs(), "page": "home", "stats": scheduler.stats(conn),
+        "host": HOST, "port": PORT,
+    })
+
+
+@app.get("/review", response_class=HTMLResponse)
+def review_page(request: Request):
+    due = scheduler.due_notes(conn, limit=1)
+    card = None
+    remaining = 0
+    if due:
+        note = dbmod.notes_info(conn, [due[0]])
+        if note:
+            fields = {k: v["value"] for k, v in note[0]["fields"].items()}
+            built = cardbuilder.build_card(fields)
+            card = {"note_id": due[0], **built}
+        remaining = scheduler.stats(conn)["due"]
+    return templates.TemplateResponse(request, "review.html", {
+        "prefs": _prefs(), "page": "review", "card": card, "remaining": remaining,
+    })
+
+
+@app.get("/settings", response_class=HTMLResponse)
+def settings_page(request: Request):
+    return templates.TemplateResponse(request, "settings.html", {
+        "prefs": _prefs(), "page": "settings",
+        "providers": registry.names(), "active_provider": registry.active_name,
+    })
+
+
+@app.post("/settings")
+async def settings_save(request: Request):
+    form = await request.form()
+    for key in ("theme", "accent", "density"):
+        if form.get(key):
+            dbmod.set_pref(conn, key, str(form[key]))
+    prov = form.get("provider")
+    if prov and prov in registry.names():
+        registry.set_active(str(prov))
+    return RedirectResponse("/settings", status_code=303)
+
+
+def main():
+    import uvicorn
+    uvicorn.run("app.main:app", host=HOST, port=PORT)
+
+
+if __name__ == "__main__":
+    main()

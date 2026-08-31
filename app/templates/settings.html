@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Settings · Mining Chassis{% endblock %}
+{% block content %}
+<form class="panel" method="post" action="/settings">
+  <p class="section-title">Appearance</p>
+  <div class="field">
+    <label for="theme">Theme</label>
+    <select name="theme" id="theme">
+      {% for t in ['light','dark','system'] %}
+      <option value="{{ t }}" {{ 'selected' if prefs.theme == t else '' }}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="accent">Accent color</label>
+    <input type="color" name="accent" id="accent" value="{{ prefs.accent }}">
+  </div>
+  <div class="field">
+    <label for="density">Density</label>
+    <select name="density" id="density">
+      {% for d in ['comfortable','compact'] %}
+      <option value="{{ d }}" {{ 'selected' if prefs.density == d else '' }}>{{ d }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <p class="section-title">Dig deeper (LLM)</p>
+  <div class="field">
+    <label for="provider">Active provider</label>
+    <select name="provider" id="provider">
+      {% for p in providers %}
+      <option value="{{ p }}" {{ 'selected' if p == active_provider else '' }}>{{ p }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <p class="quiet">Add or edit providers in <code>data/providers.yaml</code> — any
+    OpenAI-compatible endpoint, Ollama model, Hermes, or CLI command.</p>
+
+  <div class="btn-row" style="justify-content:flex-end">
+    <button class="primary" type="submit">Save</button>
+  </div>
+</form>
+{% endblock %}

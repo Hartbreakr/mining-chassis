@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Review · Mining Chassis{% endblock %}
+{% block content %}
+<button class="focus-toggle" id="focusToggle" title="Focus mode">◐</button>
+
+{% if card %}
+<div class="panel review-card" id="card" data-note-id="{{ card.note_id }}">
+  <div class="review-front">{{ card.front | safe }}</div>
+  <div class="review-back hidden" id="back">{{ card.back | safe }}</div>
+  <div class="btn-row" id="revealRow">
+    <button class="primary grade" id="revealBtn">Show answer</button>
+  </div>
+  <div class="btn-row hidden" id="gradeRow" style="display:none">
+    <button class="grade" data-grade="0">Again</button>
+    <button class="grade" data-grade="1">Good</button>
+    <button class="grade" data-grade="2">Easy</button>
+  </div>
+</div>
+<p class="center quiet" style="margin-top:var(--space-3)">{{ remaining }} due</p>
+{% else %}
+<div class="panel center stack">
+  <h2>All done ✨</h2>
+  <p class="quiet">Nothing due right now. Go mine something new.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const card = document.getElementById('card');
+if (card) {
+  const back = document.getElementById('back');
+  const revealRow = document.getElementById('revealRow');
+  const gradeRow = document.getElementById('gradeRow');
+  function reveal() {
+    back.classList.remove('hidden');
+    revealRow.style.display = 'none';
+    gradeRow.style.display = 'flex';
+  }
+  document.getElementById('revealBtn').onclick = reveal;
+  gradeRow.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    await fetch('/api/review', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({note_id: +card.dataset.noteId, grade: +b.dataset.grade})
+    });
+    location.reload();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === ' ') { e.preventDefault(); reveal(); }
+    if (['1','2','3'].includes(e.key) && gradeRow.style.display !== 'none')
+      gradeRow.querySelector(`[data-grade="${+e.key - 1}"]`).click();
+  });
+}
+document.getElementById('focusToggle').onclick = () =>
+  document.getElementById('topbar').classList.toggle('hidden');
+</script>
+{% endblock %}

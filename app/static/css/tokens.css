@@ -1,0 +1,27 @@
+/* Design tokens — the whole look lives here. */
+:root {
+  --bg: #faf9f7;
+  --surface: #ffffff;
+  --text: #2b2a28;
+  --muted: #8a877f;
+  --accent: #7c9070;
+  --border: #e7e4de;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+  --space-1: 6px; --space-2: 12px; --space-3: 20px; --space-4: 32px; --space-5: 56px;
+  --font-jp: "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+  --font-ui: -apple-system, "Segoe UI", system-ui, sans-serif;
+  --fs-base: 16px;
+}
+[data-theme="dark"] {
+  --bg: #191817;
+  --surface: #232220;
+  --text: #e8e6e1;
+  --muted: #8c8981;
+  --border: #35332f;
+  --shadow: 0 1px 3px rgba(0,0,0,.4);
+}
+[data-density="compact"] {
+  --space-3: 12px; --space-4: 20px; --space-5: 32px;
+  --fs-base: 14px;
+}

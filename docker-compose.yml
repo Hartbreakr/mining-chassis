@@ -1,0 +1,10 @@
+services:
+  chassis:
+    build: .
+    ports:
+      - "8765:8765"
+    volumes:
+      - chassis-data:/data
+    restart: unless-stopped
+volumes:
+  chassis-data:

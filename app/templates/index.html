@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Mining Chassis{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="panel center stack">
+    <h1 style="font-weight:600">こんにちは。</h1>
+    <p class="quiet">{{ stats.total }} cards mined · {{ stats.due }} due now</p>
+    <p><a class="btn primary" href="/review" style="text-decoration:none">Start review</a></p>
+  </div>
+  <div class="panel">
+    <p class="section-title">Mining endpoint</p>
+    <p class="quiet">Point Yomitan / asbplayer / mpvacious at
+      <code>http://{{ host }}:{{ port }}</code> as the AnkiConnect URL. Cards land here automatically.</p>
+  </div>
+</div>
+{% endblock %}

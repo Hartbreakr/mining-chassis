@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mining-chassis"
+version = "0.1.0"
+description = "Self-hosted, AnkiConnect-compatible language mining hub with pluggable LLM dig-deeper and built-in SRS"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "jinja2",
+    "pyyaml",
+    "python-multipart",
+]
+
+[project.scripts]
+mining-chassis = "app.main:main"
+
+[tool.setuptools]
+packages = ["app", "app.plugins", "app.plugins.dictionary",
+            "app.plugins.explainer", "app.plugins.explainer.providers",
+            "app.plugins.srs"]
+
+[tool.setuptools.package-data]
+app = ["templates/*.html", "static/css/*.css", "static/js/*.js"]
