@@ -14,9 +14,11 @@ class CommandProvider:
         self._runner = runner or self._run
 
     def _run(self, argv: list[str]) -> str:
+        import os
+        env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
         proc = subprocess.run(
             argv, capture_output=True, text=True, timeout=self.timeout,
-            encoding="utf-8", errors="replace",
+            encoding="utf-8", errors="replace", env=env,
         )
         if proc.returncode != 0:
             raise RuntimeError(f"{self.name}: exit {proc.returncode}: {proc.stderr[:500]}")

@@ -75,3 +75,17 @@ def test_hermes_provider_runs_one_shot_and_trims():
     p = HermesProvider(runner=fake_runner)
     out = p.generate("Explain が in 猫が好き")
     assert out == "The particle が marks the subject."
+
+
+def test_hermes_provider_extracts_boxed_answer():
+    raw = (
+        "Query: You are a tutor...\n\nInitializing agent...\n"
+        "\x1b[38;2;255;191;0m────────\x1b[0m\n"
+        "\x1b[1m╭─ ⚕ Hermes ────╮\x1b[0m\n"
+        "\x1b[38;2;255;248;220m│ が marks the subject of the sentence. │\x1b[0m\n"
+        "\x1b[1m╰───────────────╯\x1b[0m\n"
+        "\nResume this session with:\n  hermes --resume 123\nTitle: x\nDuration: 6s\n"
+    )
+    p = HermesProvider(runner=lambda argv: raw)
+    out = p.generate("prompt")
+    assert out == "が marks the subject of the sentence."

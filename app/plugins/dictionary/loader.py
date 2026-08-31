@@ -39,9 +39,20 @@ def is_loaded(conn) -> bool:
 
 
 def download_jmdict(dest: Path) -> Path:
-    """Download JMdict_e.gz to dest. Returns path to the gz file."""
+    """Download JMdict_e.gz to dest atomically (tmp file + rename)."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    urllib.request.urlretrieve(JMDICT_URL, dest)
+    tmp = dest.with_suffix(".part")
+    with urllib.request.urlopen(JMDICT_URL, timeout=120) as resp, open(tmp, "wb") as out:
+        expected = int(resp.headers.get("Content-Length", 0))
+        while True:
+            chunk = resp.read(1 << 20)
+            if not chunk:
+                break
+            out.write(chunk)
+    if expected and tmp.stat().st_size != expected:
+        tmp.unlink(missing_ok=True)
+        raise IOError(f"truncated download: got {tmp.stat().st_size if tmp.exists() else 0} of {expected} bytes")
+    tmp.replace(dest)
     return dest
 
 
@@ -83,14 +94,24 @@ def load_jmdict(conn, gz_path: Path, limit: int | None = None) -> int:
 
 
 def ensure_dictionary(conn, data_dir: Path) -> bool:
-    """Download + load JMdict if not already loaded. Returns loaded state."""
+    """Download + load JMdict if not already loaded. Returns loaded state.
+
+    Retries once with a fresh download if the existing gz is corrupt/truncated.
+    """
     if is_loaded(conn):
         return True
     gz = data_dir / "JMdict_e.gz"
-    if not gz.exists():
+    for attempt in (1, 2):
+        if not gz.exists():
+            try:
+                download_jmdict(gz)
+            except Exception:
+                return False
         try:
-            download_jmdict(gz)
+            conn.execute("DELETE FROM entries")
+            conn.commit()
+            load_jmdict(conn, gz)
+            return True
         except Exception:
-            return False
-    load_jmdict(conn, gz)
-    return True
+            gz.unlink(missing_ok=True)  # corrupt — force re-download on retry
+    return False
