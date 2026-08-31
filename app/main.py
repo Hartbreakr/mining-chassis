@@ -17,6 +17,7 @@ from pathlib import Path
 
 from . import ankiconnect, db as dbmod
 from .config import DATA_DIR, DB_PATH, DICT_DB_PATH, MEDIA_DIR, PROVIDERS_YAML, HOST, PORT
+from .plugin_loader import PluginContext, load_external_plugins, fire_note_added
 from .plugins.dictionary import loader as dict_loader
 from .plugins.dictionary import lookup as dict_lookup
 from .plugins.explainer import llm as explainer
@@ -41,6 +42,12 @@ tts_registry = TTSRegistry(
     if PROVIDERS_YAML.exists() else None)
 _dict_ready = dict_loader.is_loaded(dict_conn)
 
+# external drop-in plugins (data/plugins/*/plugin.py)
+plugin_ctx = PluginContext(app=app, conn=conn, dict_conn=dict_conn,
+                           registry=registry, tts_registry=tts_registry,
+                           media_dir=MEDIA_DIR, data_dir=DATA_DIR)
+plugin_status = load_external_plugins(plugin_ctx)
+
 
 def _load_dictionary_bg():
     global _dict_ready
@@ -64,13 +71,30 @@ def _prefs() -> dict:
 @app.post("/")
 async def ankiconnect_endpoint(request: Request):
     body = await request.json()
-    return JSONResponse(ankiconnect.handle(conn, body))
+    action = body.get("action", "")
+    # plugin-provided actions take precedence over built-ins
+    if action in plugin_ctx.ankiconnect_actions:
+        try:
+            result = plugin_ctx.ankiconnect_actions[action](body.get("params", {}) or {})
+            return JSONResponse({"result": result, "error": None})
+        except Exception as exc:
+            return JSONResponse({"result": None, "error": str(exc)})
+    out = ankiconnect.handle(conn, body)
+    if action in ("addNote", "addNotes") and out.get("error") is None:
+        ids = out["result"] if isinstance(out["result"], list) else [out["result"]]
+        for nid in ids:
+            if nid:
+                info = dbmod.notes_info(conn, [nid])
+                fields = {k: v["value"] for k, v in info[0]["fields"].items()} if info else {}
+                fire_note_added(plugin_ctx, nid, fields)
+    return JSONResponse(out)
 
 
 @app.get("/healthz")
 def health():
     return {"status": "ok", "service": "mining-chassis",
-            "dictionary_loaded": _dict_ready, "providers": registry.names()}
+            "dictionary_loaded": _dict_ready, "providers": registry.names(),
+            "plugins": plugin_status}
 
 
 # ---------- API ----------
@@ -145,6 +169,7 @@ async def api_selfmine(request: Request):
                              tags=["selfmine"])
     except Exception as exc:
         return JSONResponse({"error": str(exc)}, status_code=409)
+    fire_note_added(plugin_ctx, nid, card["fields"])
     return {"note_id": nid, **card}
 
 

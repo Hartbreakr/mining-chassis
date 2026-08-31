@@ -114,6 +114,31 @@ tts_providers:
 | `CHASSIS_PORT` | `8765` | AnkiConnect's standard port |
 | `CHASSIS_DATA_DIR` | `./data` | SQLite DBs, media, providers.yaml |
 
+## Writing your own plugin
+
+The chassis scans `data/plugins/*/plugin.py` at startup. A plugin is one
+folder with one file exposing `register(ctx)`:
+
+```python
+# data/plugins/hello/plugin.py
+def register(ctx):
+    @ctx.app.get("/api/hello")          # add any FastAPI route
+    def hello():
+        return {"hi": "world"}
+
+    ctx.on_note_added(                   # react to every mined card
+        lambda note_id, fields: print("mined:", fields.get("Expression")))
+
+    ctx.add_ankiconnect_action(          # extend the AnkiConnect protocol
+        "myAction", lambda params: {"ok": True})
+```
+
+`ctx` also exposes `conn` (notes/reviews SQLite), `dict_conn` (JMdict),
+`registry` (LLM providers — `ctx.registry.register(MyProvider())`),
+`tts_registry`, `media_dir`, and `data_dir`. Broken plugins are isolated:
+they log an error, show in `/healthz` under `plugins`, and never take the
+chassis down. See `examples/plugins/streak/` for a working streak counter.
+
 ## License notes
 
 Dictionary data comes from [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project),
