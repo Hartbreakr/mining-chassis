@@ -36,6 +36,23 @@
   <p class="quiet">Add or edit providers in <code>data/providers.yaml</code> — any
     OpenAI-compatible endpoint, Ollama model, Hermes, or CLI command.</p>
 
+  <p class="section-title">Plugins</p>
+  {% if plugins %}
+  <ul class="plugin-list">
+    {% for name, state in plugins.items() %}
+    <li>
+      <span class="plugin-name">{{ name }}</span>
+      {% if state == 'ok' %}<span class="plugin-ok">● active</span>
+      {% else %}<span class="plugin-err" title="{{ state }}">● {{ state }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="quiet">No plugins installed.</p>
+  {% endif %}
+  <p class="quiet">Drop a folder with a <code>plugin.py</code> into
+    <code>data/plugins/</code> and restart. See the <a href="/help#plugins">guide</a>.</p>
+
   <div class="btn-row" style="justify-content:flex-end">
     <button class="primary" type="submit">Save</button>
   </div>

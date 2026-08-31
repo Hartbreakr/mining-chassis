@@ -52,7 +52,10 @@ async function mine() {
       senses.forEach(s => {
         const b = document.createElement('button');
         b.className = 'sense-btn';
-        b.innerHTML = `<span class="sense-reading">${s.reading}</span>` +
+        const label = s.kanji && s.kanji !== w
+          ? `${s.kanji}<span class="sense-sub">${s.reading}</span>`
+          : s.reading;
+        b.innerHTML = `<span class="sense-reading">${label}</span>` +
                       `<span class="sense-gloss">${s.gloss.split(';').slice(0,3).join(';')}</span>`;
         b.onclick = () => generate(w, s);
         senseList.appendChild(b);

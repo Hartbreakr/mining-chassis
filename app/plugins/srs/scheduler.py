@@ -11,14 +11,16 @@ def schedule(ease: float, interval_days: float, repetitions: int, grade: int):
     if grade == AGAIN:
         return max(1.3, ease - 0.2), 1.0 / 144.0, 0  # retry in ~10 min
     if repetitions == 0:
-        interval = 1.0
+        # Anki-style graduation: Good 1d, Easy jumps straight to 4d
+        interval = 4.0 if grade == EASY else 1.0
     elif repetitions == 1:
         interval = 6.0
     else:
         interval = interval_days * ease
     if grade == EASY:
         ease = ease + 0.15
-        interval *= 1.3
+        if repetitions > 0:
+            interval *= 1.3
     else:
         ease = max(1.3, ease - 0.02)
     return ease, interval, repetitions + 1

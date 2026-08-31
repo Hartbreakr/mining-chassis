@@ -90,6 +90,16 @@ async def ankiconnect_endpoint(request: Request):
     return JSONResponse(out)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    from fastapi.responses import Response
+    # 1x1 transparent px — stops the 404 noise in logs
+    import base64
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+    return Response(content=png, media_type="image/png")
+
+
 @app.get("/healthz")
 def health():
     return {"status": "ok", "service": "mining-chassis",
@@ -159,10 +169,13 @@ async def api_selfmine(request: Request):
     word = (body.get("word") or "").strip()
     if not word:
         return JSONResponse({"error": "word is required"}, status_code=400)
-    hits = dict_lookup.lookup(dict_conn, word, limit=1) if _dict_ready else []
+    sense = body.get("sense")
+    hits = []
+    if not sense and _dict_ready:
+        hits = dict_lookup.lookup(dict_conn, word, limit=1)
     card = selfmine.generate_card(
         word, hits, registry, MEDIA_DIR, provider=body.get("provider"),
-        tts_registry=tts_registry, sense=body.get("sense"))
+        tts_registry=tts_registry, sense=sense)
     try:
         nid = dbmod.add_note(conn, deck=body.get("deck", "SelfMined"),
                              model="Self Mine", fields=card["fields"],
@@ -210,11 +223,19 @@ def mine_page(request: Request):
     })
 
 
+@app.get("/help", response_class=HTMLResponse)
+def help_page(request: Request):
+    return templates.TemplateResponse(request, "help.html", {
+        "prefs": _prefs(), "page": "help", "host": HOST, "port": PORT,
+    })
+
+
 @app.get("/settings", response_class=HTMLResponse)
 def settings_page(request: Request):
     return templates.TemplateResponse(request, "settings.html", {
         "prefs": _prefs(), "page": "settings",
         "providers": registry.names(), "active_provider": registry.active_name,
+        "plugins": plugin_status,
     })
 
 

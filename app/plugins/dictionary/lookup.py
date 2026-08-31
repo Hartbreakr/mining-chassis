@@ -15,16 +15,19 @@ def lookup(conn, text: str, limit: int = 5) -> list[dict]:
 
 
 def senses(conn, text: str, limit: int = 8) -> list[dict]:
-    """Distinct senses for a word: one row per (reading, gloss-head) pair.
+    """Distinct senses for a word: one row per (kanji, reading) pair.
 
-    This is what a chooser UI wants — 空 returns そら/から/あき as separate
-    options instead of whichever row happened to be first.
+    Keying on the pair matters both ways:
+    - 空 (one kanji, many readings) → そら / から / あき rows
+    - らいしゅう (one reading, many kanji) → 来週 / 来襲 rows — dedupe by
+      reading alone once collapsed these into whichever came first and
+      mined "enemy raid" instead of "next week".
     """
     hits = lookup(conn, text, limit=limit * 3)
     seen = set()
     out = []
     for h in hits:
-        key = h["reading"]
+        key = (h["kanji"], h["reading"])
         if key in seen:
             continue
         seen.add(key)

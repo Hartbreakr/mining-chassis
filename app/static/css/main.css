@@ -68,6 +68,7 @@ button.grade { min-width: 108px; padding: var(--space-2) var(--space-3); font-si
 /* sense chooser */
 .sense-btn { display: flex; align-items: baseline; gap: var(--space-3); width: 100%; text-align: left; }
 .sense-reading { font-family: var(--font-jp); font-size: 1.2rem; color: var(--accent); min-width: 90px; }
+.sense-sub { font-size: .85rem; color: var(--muted); margin-left: 6px; }
 .sense-gloss { color: var(--muted); font-size: .95rem; }
 
 .quiet { color: var(--muted); font-size: .9rem; }
@@ -86,5 +87,18 @@ select, input[type="color"] {
 /* focus mode */
 .focus-toggle { position: fixed; bottom: var(--space-3); right: var(--space-3); opacity: .3; border-radius: 50%; width: 40px; height: 40px; padding: 0; }
 .focus-toggle:hover { opacity: 1; }
+
+/* guide */
+.guide pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: var(--space-2); overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+.guide ol, .guide ul { padding-left: 1.4em; line-height: 1.7; }
+.guide h2 { font-weight: 600; }
+.guide a { color: var(--accent); }
+.guide li { margin-bottom: 4px; }
+
+/* plugin list (settings) */
+.plugin-list { list-style: none; padding: 0; }
+.plugin-list li { display: flex; justify-content: space-between; padding: var(--space-1) 0; border-bottom: 1px solid var(--border); }
+.plugin-ok { color: var(--accent); font-size: .9rem; }
+.plugin-err { color: #c0605a; font-size: .9rem; }
 
 footer { padding: var(--space-3); text-align: center; color: var(--muted); font-size: .8rem; }

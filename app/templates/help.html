@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Guide · Mining Chassis{% endblock %}
+{% block content %}
+<div class="stack guide">
+
+<div class="panel stack">
+  <h2>How to use Mining Chassis</h2>
+  <p class="quiet">Everything the app does, in the order you'll meet it.
+    Jump to: <a href="#mining">Mining</a> · <a href="#selfmine">Self-mine</a> ·
+    <a href="#review">Reviewing</a> · <a href="#dig">Dig deeper</a> ·
+    <a href="#settings">Settings</a> · <a href="#providers">LLM &amp; TTS providers</a> ·
+    <a href="#plugins">Plugins</a> · <a href="#data">Your data</a></p>
+</div>
+
+<div class="panel stack" id="mining">
+  <p class="section-title">1 · Mining from real content (Yomitan &amp; friends)</p>
+  <p>The chassis speaks the <b>AnkiConnect</b> protocol on port {{ port }}, so any
+    mining tool that works with Anki works with it — no changes to the tool.</p>
+  <ol>
+    <li>Install <a href="https://yomitan.wiki/" target="_blank">Yomitan</a> in your browser
+      (or <a href="https://github.com/killergerbah/asbplayer" target="_blank">asbplayer</a> for
+      streaming video, <a href="https://github.com/Ajatt-Tools/mpvacious" target="_blank">mpvacious</a> for mpv).</li>
+    <li>In the tool's Anki settings, set the AnkiConnect server to
+      <code>http://{{ host }}:{{ port }}</code>.</li>
+    <li>Read or watch anything Japanese. Hover a word (Shift with Yomitan), hit the
+      mine button — the card lands here, complete with any audio/screenshot the tool sends.</li>
+  </ol>
+  <p class="quiet">Duplicates are rejected automatically (same word, same deck), so
+    re-mining a word you already have is harmless.</p>
+</div>
+
+<div class="panel stack" id="selfmine">
+  <p class="section-title">2 · Self-mine (type a word, get a full card)</p>
+  <p>On the <a href="/mine">Mine</a> page, type any word — kanji or kana — and press
+    <b>Mine it</b>. The chassis builds a complete card:</p>
+  <ul>
+    <li><b>Reading &amp; meaning</b> from JMdict (the open-source dictionary — 200k+ entries).</li>
+    <li><b>Example sentence + translation + plain-language explanation</b> from your
+      configured LLM, pitched at a beginner level and grounded in the dictionary entry.</li>
+    <li><b>Picture</b> from Openverse (CC-licensed, no account needed).</li>
+    <li><b>Audio</b> for both the word and the sentence (neural Japanese TTS).</li>
+  </ul>
+  <p>If a word has <b>multiple readings</b> (空 → そら / から / あき) or multiple words share
+    the kana you typed (らいしゅう → 来週 / 来襲), a chooser appears first — pick the sense
+    you mean and the card is built around exactly that. One extra tap, never a wrong guess.</p>
+  <p class="quiet">If the LLM or image search is unavailable, the card still mines with
+    whatever could be generated — a dictionary-only card is always valid.</p>
+</div>
+
+<div class="panel stack" id="review">
+  <p class="section-title">3 · Reviewing</p>
+  <p>The <a href="/review">Review</a> page shows one card at a time. The front is the
+    sentence with your target word highlighted; press <b>Show answer</b> (or spacebar)
+    to reveal reading, meaning, explanation, picture, and audio.</p>
+  <p>Grade honestly — the numbers under each button show when you'll see the card next:</p>
+  <ul>
+    <li><b>Again</b> (or key <code>1</code>) — you forgot; card returns in ~10 minutes.</li>
+    <li><b>Good</b> (key <code>2</code>) — you recalled it; interval grows (1d → 6d → longer).</li>
+    <li><b>Easy</b> (key <code>3</code>) — instant recall; jumps ahead (4d on a new card).</li>
+  </ul>
+  <p>This is <b>spaced repetition</b> (SM-2, the same family as Anki): cards come back
+    right before you'd forget them, so a few minutes a day keeps everything alive.</p>
+  <p class="quiet">The ◐ button (bottom-right during review) hides the nav — pure focus mode.</p>
+</div>
+
+<div class="panel stack" id="dig">
+  <p class="section-title">4 · Dig deeper (API)</p>
+  <p>For any text, ask the LLM layer for nuance a dictionary line misses:</p>
+  <pre>curl -X POST http://{{ host }}:{{ port }}/api/dig \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "猫が好き", "sentence": "私は猫が好きです。"}'</pre>
+  <p class="quiet">The reply explains particles, register, and nuance in 2-4 sentences,
+    grounded in the JMdict entry. Add <code>"provider": "hermes"</code> to pick a specific
+    provider per request.</p>
+</div>
+
+<div class="panel stack" id="settings">
+  <p class="section-title">5 · Settings</p>
+  <ul>
+    <li><b>Theme</b> — light, dark, or follow your system.</li>
+    <li><b>Accent color</b> — any color; restyles the whole app instantly.</li>
+    <li><b>Density</b> — comfortable (roomy) or compact (more on screen).</li>
+    <li><b>Active provider</b> — which LLM powers self-mine and dig-deeper.</li>
+    <li><b>Plugins</b> — status of every installed plugin (green = active).</li>
+  </ul>
+</div>
+
+<div class="panel stack" id="providers">
+  <p class="section-title">6 · LLM &amp; TTS providers (bring any model)</p>
+  <p>The chassis never locks you to a vendor. Everything pluggable lives in one file:
+    <code>data/providers.yaml</code>.</p>
+  <pre>active: local              # which LLM self-mine / dig-deeper uses
+providers:
+  local:                    # local Ollama — fully offline
+    type: ollama
+    model: qwen2.5:3b
+  hermes:                   # Hermes Agent (personalized tutor)
+    type: hermes
+  openrouter:               # any OpenAI-compatible API
+    type: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    model: qwen/qwen3-32b
+    api_key: YOUR_KEY
+  mycli:                    # ANY command-line tool
+    type: command
+    cmd: ["mytool", "--q", "{prompt}"]
+
+tts_active: edge            # which voice engine makes card audio
+tts_providers:
+  edge:                     # default: free MS neural voices, no key
+    type: command
+    cmd: [null, -m, edge_tts, --voice, ja-JP-NanamiNeural,
+          --text, "{text}", --write-media, "{out}"]</pre>
+  <p class="quiet">Change a voice by swapping the <code>--voice</code> value
+    (e.g. <code>ja-JP-KeitaNeural</code> for a male voice). Any CLI with
+    <code>{text}</code>/<code>{out}</code> placeholders can be a TTS engine;
+    <code>null</code> means "the chassis's own Python".</p>
+</div>
+
+<div class="panel stack" id="plugins">
+  <p class="section-title">7 · Plugins (extend the app)</p>
+  <p>Drop a folder into <code>data/plugins/</code> and restart — that's the whole install:</p>
+  <pre>data/plugins/hello/plugin.py:
+
+def register(ctx):
+    @ctx.app.get("/api/hello")           # add any web route
+    def hello():
+        return {"hi": "world"}
+
+    ctx.on_note_added(                    # run code on every mined card
+        lambda note_id, fields: print("mined:", fields.get("Expression")))
+
+    ctx.add_ankiconnect_action(           # extend the AnkiConnect protocol
+        "myAction", lambda params: {"ok": True})</pre>
+  <p><code>ctx</code> also gives you the notes database (<code>ctx.conn</code>), the
+    dictionary (<code>ctx.dict_conn</code>), the LLM registry (<code>ctx.registry</code>),
+    TTS (<code>ctx.tts_registry</code>), and <code>ctx.media_dir</code> / <code>ctx.data_dir</code>.</p>
+  <p>A broken plugin can't crash the app — it's skipped, and its error shows in
+    <a href="/settings">Settings</a> and <code>/healthz</code>. A working example ships in
+    the repo: <code>examples/plugins/streak/</code> (a daily mining streak counter — copy it
+    into <code>data/plugins/</code> to try it).</p>
+</div>
+
+<div class="panel stack" id="data">
+  <p class="section-title">8 · Your data</p>
+  <p>Everything lives in one folder — <code>data/</code>:</p>
+  <ul>
+    <li><code>chassis.db</code> — your cards, review history, preferences (SQLite).</li>
+    <li><code>dictionary.db</code> + <code>JMdict_e.gz</code> — the dictionary (auto-downloaded on first run).</li>
+    <li><code>media/</code> — every picture and audio file on your cards.</li>
+    <li><code>providers.yaml</code> — LLM/TTS config. <code>plugins/</code> — your plugins.</li>
+  </ul>
+  <p class="quiet">Back up = copy that folder. Move to another machine (or Docker volume) =
+    move that folder. No accounts, no cloud, nothing leaves your machine except the
+    API calls you configured.</p>
+</div>
+
+</div>
+{% endblock %}

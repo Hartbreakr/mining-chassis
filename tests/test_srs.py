@@ -20,6 +20,11 @@ def test_good_progression_reaches_long_interval():
     assert interval > 10  # 1 -> 6 -> ~15 -> ~36
 
 
+def test_easy_graduates_at_4d():
+    _, interval, _ = schedule(2.5, 0.0, 0, EASY)
+    assert interval == 4.0   # Anki-style easy graduation, not same as Good
+
+
 def test_easy_boosts_ease():
     ease, _, _ = schedule(2.5, 1.0, 1, EASY)
     assert ease > 2.5
@@ -46,6 +51,7 @@ def test_preview_intervals(tmp_path):
     assert set(p) == {"again", "good", "easy"}
     assert p["again"].endswith("m")       # ~10 minutes
     assert p["good"] == "1d"
+    assert p["easy"] == "4d"              # must differ from good on new cards
 
 
 def test_build_card_highlights_target():
