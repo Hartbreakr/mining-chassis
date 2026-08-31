@@ -1,9 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Review · Mining Chassis{% endblock %}
 {% block content %}
-<button class="focus-toggle" id="focusToggle" title="Focus mode">◐</button>
-
 {% if card %}
+<button class="focus-toggle" id="focusToggle" title="Focus mode">◐</button>
 <div class="panel review-card" id="card" data-note-id="{{ card.note_id }}">
   <div class="review-front">{{ card.front | safe }}</div>
   <div class="review-back hidden" id="back">{{ card.back | safe }}</div>
@@ -51,7 +50,8 @@ if (card) {
       gradeRow.querySelector(`[data-grade="${+e.key - 1}"]`).click();
   });
 }
-document.getElementById('focusToggle').onclick = () =>
+const focusToggle = document.getElementById('focusToggle');
+if (focusToggle) focusToggle.onclick = () =>
   document.getElementById('topbar').classList.toggle('hidden');
 </script>
 {% endblock %}

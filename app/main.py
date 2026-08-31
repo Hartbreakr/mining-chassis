@@ -21,6 +21,7 @@ from .plugins.dictionary import loader as dict_loader
 from .plugins.dictionary import lookup as dict_lookup
 from .plugins.explainer import llm as explainer
 from .plugins.explainer.registry import ProviderRegistry
+from .plugins.selfmine import generator as selfmine
 from .plugins.srs import cardbuilder, scheduler
 
 BASE = Path(__file__).resolve().parent
@@ -99,6 +100,25 @@ async def api_review(request: Request):
     return scheduler.review(conn, int(body["note_id"]), int(body["grade"]))
 
 
+@app.post("/api/selfmine")
+async def api_selfmine(request: Request):
+    """Turn a bare word into a fully fledged mined card."""
+    body = await request.json()
+    word = (body.get("word") or "").strip()
+    if not word:
+        return JSONResponse({"error": "word is required"}, status_code=400)
+    hits = dict_lookup.lookup(dict_conn, word, limit=1) if _dict_ready else []
+    card = selfmine.generate_card(
+        word, hits, registry, MEDIA_DIR, provider=body.get("provider"))
+    try:
+        nid = dbmod.add_note(conn, deck=body.get("deck", "SelfMined"),
+                             model="Self Mine", fields=card["fields"],
+                             tags=["selfmine"])
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)}, status_code=409)
+    return {"note_id": nid, **card}
+
+
 # ---------- UI ----------
 
 @app.get("/", response_class=HTMLResponse)
@@ -123,6 +143,13 @@ def review_page(request: Request):
         remaining = scheduler.stats(conn)["due"]
     return templates.TemplateResponse(request, "review.html", {
         "prefs": _prefs(), "page": "review", "card": card, "remaining": remaining,
+    })
+
+
+@app.get("/mine", response_class=HTMLResponse)
+def mine_page(request: Request):
+    return templates.TemplateResponse(request, "mine.html", {
+        "prefs": _prefs(), "page": "mine",
     })
 
 

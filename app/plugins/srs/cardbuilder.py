@@ -40,6 +40,14 @@ def build_card(fields: dict) -> dict:
         back_parts.append(f'<div class="reading">{html.escape(reading)}</div>')
     if meaning:
         back_parts.append(f'<div class="meaning">{html.escape(meaning)}</div>')
+    if fields.get("SentenceEn"):
+        back_parts.append(f'<div class="meaning quiet">{html.escape(str(fields["SentenceEn"]))}</div>')
+    if fields.get("Explanation"):
+        back_parts.append(f'<div class="explanation">{html.escape(str(fields["Explanation"]))}</div>')
+    pic = fields.get("Picture", "")
+    m_pic = re.search(r'src="([^"]+)"', str(pic))
+    if m_pic:
+        back_parts.append(f'<img class="card-pic" src="/media/{html.escape(m_pic.group(1))}">')
     if audio:
         back_parts.append(
             f'<audio controls src="/media/{html.escape(audio)}"></audio>')

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Mine · Mining Chassis{% endblock %}
+{% block content %}
+<div class="panel stack">
+  <p class="section-title">Self mine</p>
+  <p class="quiet">Type a word — the chassis builds a complete card: reading,
+    meaning, example sentence, explanation, and a picture.</p>
+  <div class="field" style="justify-content:flex-start">
+    <input type="text" id="word" placeholder="猫 / ねこ / 好き ..."
+           style="flex:1; font-family: var(--font-jp); font-size:1.2rem; padding: var(--space-2); background: var(--surface); color: var(--text); border:1px solid var(--border); border-radius:8px">
+    <button class="primary" id="mineBtn">Mine it</button>
+  </div>
+  <p class="quiet" id="status" style="display:none"></p>
+</div>
+
+<div class="panel review-card" id="result" style="display:none; margin-top:var(--space-3)">
+  <div class="review-front" id="rFront"></div>
+  <div class="review-back" id="rBack"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const btn = document.getElementById('mineBtn');
+const word = document.getElementById('word');
+const status = document.getElementById('status');
+async function mine() {
+  const w = word.value.trim();
+  if (!w) return;
+  btn.disabled = true;
+  status.style.display = 'block';
+  status.textContent = 'Generating card… (dictionary + LLM + image, can take a moment)';
+  try {
+    const r = await fetch('/api/selfmine', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({word: w})
+    });
+    const data = await r.json();
+    if (data.error) { status.textContent = '⚠ ' + data.error; return; }
+    status.textContent = data.llm_used
+      ? '✓ Card created' + (data.image ? ' with picture' : ' (no image found)')
+      : '✓ Card created from dictionary only' + (data.llm_error ? ' — LLM unavailable: ' + data.llm_error : '');
+    const f = data.fields;
+    document.getElementById('rFront').innerHTML =
+      `<b class="target">${f.Expression}</b>` + (f.Sentence ? `<div style="font-size:1.1rem; margin-top:8px">${f.Sentence}</div>` : '');
+    document.getElementById('rBack').innerHTML =
+      (f.Reading ? `<div class="reading">${f.Reading}</div>` : '') +
+      (f.Meaning ? `<div class="meaning">${f.Meaning}</div>` : '') +
+      (f.SentenceEn ? `<div class="meaning quiet">${f.SentenceEn}</div>` : '') +
+      (f.Explanation ? `<div class="explanation">${f.Explanation}</div>` : '') +
+      (data.image ? `<img class="card-pic" src="/media/${data.image}">` : '');
+    document.getElementById('result').style.display = 'block';
+    word.value = '';
+  } catch (e) { status.textContent = '⚠ ' + e; }
+  finally { btn.disabled = false; }
+}
+btn.onclick = mine;
+word.addEventListener('keydown', e => { if (e.key === 'Enter') mine(); });
+</script>
+{% endblock %}

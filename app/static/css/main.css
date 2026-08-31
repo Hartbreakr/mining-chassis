@@ -39,6 +39,8 @@ nav a:hover, nav a.active { color: var(--text); }
 .review-back { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .review-back .reading { font-family: var(--font-jp); font-size: 1.2rem; color: var(--muted); }
 .review-back .meaning { margin-top: var(--space-2); font-size: 1.05rem; }
+.review-back .explanation { margin-top: var(--space-2); font-size: .95rem; color: var(--muted); text-align: left; }
+.card-pic { margin-top: var(--space-3); max-width: 280px; max-height: 200px; border-radius: var(--radius); object-fit: cover; }
 .review-back.hidden { display: none; }
 
 .btn-row { display: flex; gap: var(--space-2); justify-content: center; margin-top: var(--space-4); }
@@ -67,7 +69,7 @@ select, input[type="color"] {
 .section-title { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: var(--space-4) 0 var(--space-1); }
 
 /* focus mode */
-.focus-toggle { position: fixed; top: var(--space-2); right: var(--space-2); opacity: .35; }
+.focus-toggle { position: fixed; bottom: var(--space-3); right: var(--space-3); opacity: .3; border-radius: 50%; width: 40px; height: 40px; padding: 0; }
 .focus-toggle:hover { opacity: 1; }
 
 footer { padding: var(--space-3); text-align: center; color: var(--muted); font-size: .8rem; }
