@@ -186,6 +186,56 @@ async def api_selfmine(request: Request):
     return {"note_id": nid, **card}
 
 
+# ---------- Browse / manage API ----------
+
+@app.get("/api/notes")
+def api_notes(deck: str = "", q: str = ""):
+    return {"notes": dbmod.list_notes(conn, deck=deck, q=q)}
+
+
+@app.put("/api/notes/{nid}")
+async def api_update_note(nid: int, request: Request):
+    body = await request.json()
+    fields = body.get("fields")
+    deck = body.get("deck")
+    tags = body.get("tags")
+    if fields is not None and not isinstance(fields, dict):
+        return JSONResponse({"error": "fields must be an object"}, status_code=400)
+    if not dbmod.update_note(conn, nid, fields=fields, deck=deck, tags=tags):
+        return JSONResponse({"error": "note not found"}, status_code=404)
+    return {"ok": True}
+
+
+@app.delete("/api/notes/{nid}")
+def api_delete_note(nid: int):
+    if not dbmod.delete_note(conn, nid):
+        return JSONResponse({"error": "note not found"}, status_code=404)
+    return {"ok": True}
+
+
+@app.post("/api/decks")
+async def api_add_deck(request: Request):
+    body = await request.json()
+    if not dbmod.add_deck(conn, body.get("name", "")):
+        return JSONResponse({"error": "invalid deck name"}, status_code=400)
+    return {"ok": True, "decks": dbmod.deck_names(conn)}
+
+
+@app.put("/api/decks/{name}")
+async def api_rename_deck(name: str, request: Request):
+    body = await request.json()
+    if not dbmod.rename_deck(conn, name, body.get("name", "")):
+        return JSONResponse({"error": "could not rename deck"}, status_code=400)
+    return {"ok": True, "decks": dbmod.deck_names(conn)}
+
+
+@app.delete("/api/decks/{name}")
+def api_delete_deck(name: str):
+    if not dbmod.delete_deck(conn, name):
+        return JSONResponse({"error": "cannot delete Default deck"}, status_code=400)
+    return {"ok": True, "decks": dbmod.deck_names(conn)}
+
+
 # ---------- UI ----------
 
 @app.get("/", response_class=HTMLResponse)
@@ -220,6 +270,15 @@ def review_page(request: Request):
 def mine_page(request: Request):
     return templates.TemplateResponse(request, "mine.html", {
         "prefs": _prefs(), "page": "mine",
+    })
+
+
+@app.get("/browse", response_class=HTMLResponse)
+def browse_page(request: Request):
+    return templates.TemplateResponse(request, "browse.html", {
+        "prefs": _prefs(), "page": "browse",
+        "decks": dbmod.deck_names(conn),
+        "notes": dbmod.list_notes(conn),
     })
 
 

@@ -144,3 +144,84 @@ def set_pref(conn, key: str, value: str) -> None:
         (key, value),
     )
     conn.commit()
+
+
+# ---------- Browse / manage ----------
+
+def list_notes(conn, deck: str = "", q: str = "") -> list[dict]:
+    """All notes (optionally filtered by deck and/or text) with SRS state."""
+    rows = conn.execute(
+        """SELECT n.id, n.deck, n.model, n.fields_json, n.tags_json, n.created_at,
+                  r.due, r.interval_days, r.repetitions
+           FROM notes n LEFT JOIN reviews r ON r.note_id = n.id
+           WHERE (? = '' OR n.deck = ?) AND (? = '' OR n.fields_json LIKE ?)
+           ORDER BY n.created_at DESC""",
+        (deck, deck, q, f"%{q}%"),
+    ).fetchall()
+    out = []
+    for r in rows:
+        n = _row_to_note(r)
+        n["due"] = r["due"]
+        n["interval_days"] = r["interval_days"]
+        n["repetitions"] = r["repetitions"]
+        out.append(n)
+    return out
+
+
+def update_note(conn, nid: int, fields: dict | None = None,
+                deck: str | None = None, tags: list | None = None) -> bool:
+    row = conn.execute("SELECT * FROM notes WHERE id=?", (nid,)).fetchone()
+    if not row:
+        return False
+    n = _row_to_note(row)
+    if fields is not None:
+        n["fields"] = fields
+    if deck is not None:
+        n["deck"] = deck
+        conn.execute("INSERT OR IGNORE INTO decks(name) VALUES (?)", (deck,))
+    if tags is not None:
+        n["tags"] = tags
+    conn.execute(
+        "UPDATE notes SET deck=?, fields_json=?, tags_json=? WHERE id=?",
+        (n["deck"], json.dumps(n["fields"], ensure_ascii=False),
+         json.dumps(n["tags"], ensure_ascii=False), nid),
+    )
+    conn.commit()
+    return True
+
+
+def delete_note(conn, nid: int) -> bool:
+    cur = conn.execute("DELETE FROM notes WHERE id=?", (nid,))
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def add_deck(conn, name: str) -> bool:
+    name = name.strip()
+    if not name:
+        return False
+    conn.execute("INSERT OR IGNORE INTO decks(name) VALUES (?)", (name,))
+    conn.commit()
+    return True
+
+
+def rename_deck(conn, old: str, new: str) -> bool:
+    new = new.strip()
+    if not new or new == old:
+        return False
+    conn.execute("INSERT OR IGNORE INTO decks(name) VALUES (?)", (new,))
+    conn.execute("UPDATE notes SET deck=? WHERE deck=?", (new, old))
+    conn.execute("DELETE FROM decks WHERE name=?", (old,))
+    conn.commit()
+    return True
+
+
+def delete_deck(conn, name: str, move_to: str = "Default") -> bool:
+    """Delete a deck; its cards move to `move_to` (never silently lost)."""
+    if name == "Default":
+        return False
+    conn.execute("INSERT OR IGNORE INTO decks(name) VALUES (?)", (move_to,))
+    conn.execute("UPDATE notes SET deck=? WHERE deck=?", (move_to, name))
+    conn.execute("DELETE FROM decks WHERE name=?", (name,))
+    conn.commit()
+    return True

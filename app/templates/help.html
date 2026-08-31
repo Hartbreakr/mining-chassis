@@ -7,9 +7,10 @@
   <h2>How to use Mining Chassis</h2>
   <p class="quiet">Everything the app does, in the order you'll meet it.
     Jump to: <a href="#mining">Mining</a> · <a href="#selfmine">Self-mine</a> ·
-    <a href="#review">Reviewing</a> · <a href="#dig">Dig deeper</a> ·
-    <a href="#settings">Settings</a> · <a href="#providers">LLM &amp; TTS providers</a> ·
-    <a href="#plugins">Plugins</a> · <a href="#data">Your data</a></p>
+        <a href="#browse">Browse &amp; manage</a> · <a href="#review">Reviewing</a> ·
+        <a href="#dig">Dig deeper</a> ·
+        <a href="#settings">Settings</a> · <a href="#providers">LLM &amp; TTS providers</a> ·
+        <a href="#plugins">Plugins</a> · <a href="#data">Your data</a></p>
 </div>
 
 <div class="panel stack" id="mining">
@@ -47,8 +48,24 @@
     whatever could be generated — a dictionary-only card is always valid.</p>
 </div>
 
+<div class="panel stack" id="browse">
+  <p class="section-title">3 · Browse &amp; manage your cards</p>
+  <p>The <a href="/browse">Browse</a> page is your whole deck in one table. Search by
+    any text, filter by deck, and see each card's status (new / due / next interval).</p>
+  <ul>
+    <li><b>Edit</b> — click Edit on any card to fix a typo, rewrite the meaning, or
+      change the sentence. Your SRS schedule is untouched.</li>
+    <li><b>Delete</b> — remove a card you don't want (with a confirmation).</li>
+    <li><b>Decks</b> — create, rename, or delete decks. Deleting a deck moves its
+      cards to <b>Default</b> — nothing is ever silently lost.</li>
+    <li><b>Move</b> — change a card's deck from the Edit dialog.</li>
+  </ul>
+  <p class="quiet">This is the place to clean up the odd card that mined the wrong
+    sense, or to organize words into decks by topic.</p>
+</div>
+
 <div class="panel stack" id="review">
-  <p class="section-title">3 · Reviewing</p>
+  <p class="section-title">4 · Reviewing</p>
   <p>The <a href="/review">Review</a> page shows one card at a time. The front is the
     sentence with your target word highlighted; press <b>Show answer</b> (or spacebar)
     to reveal reading, meaning, explanation, picture, and audio.</p>
@@ -64,7 +81,7 @@
 </div>
 
 <div class="panel stack" id="dig">
-  <p class="section-title">4 · Dig deeper (API)</p>
+  <p class="section-title">5 · Dig deeper (API)</p>
   <p>For any text, ask the LLM layer for nuance a dictionary line misses:</p>
   <pre>curl -X POST http://{{ host }}:{{ port }}/api/dig \
   -H 'Content-Type: application/json' \
@@ -75,7 +92,7 @@
 </div>
 
 <div class="panel stack" id="settings">
-  <p class="section-title">5 · Settings</p>
+  <p class="section-title">6 · Settings</p>
   <ul>
     <li><b>Theme</b> — light, dark, or follow your system.</li>
     <li><b>Accent color</b> — any color; restyles the whole app instantly.</li>
@@ -86,7 +103,7 @@
 </div>
 
 <div class="panel stack" id="providers">
-  <p class="section-title">6 · LLM &amp; TTS providers (bring any model)</p>
+  <p class="section-title">7 · LLM &amp; TTS providers (bring any model)</p>
   <p>The chassis never locks you to a vendor. Everything pluggable lives in one file:
     <code>data/providers.yaml</code>.</p>
   <pre>active: local              # which LLM self-mine / dig-deeper uses
@@ -118,7 +135,7 @@ tts_providers:
 </div>
 
 <div class="panel stack" id="plugins">
-  <p class="section-title">7 · Plugins (extend the app)</p>
+  <p class="section-title">8 · Plugins (extend the app)</p>
   <p>Drop a folder into <code>data/plugins/</code> and restart — that's the whole install:</p>
   <pre>data/plugins/hello/plugin.py:
 
@@ -142,7 +159,7 @@ def register(ctx):
 </div>
 
 <div class="panel stack" id="data">
-  <p class="section-title">8 · Your data</p>
+  <p class="section-title">9 · Your data</p>
   <p>Everything lives in one folder — <code>data/</code>:</p>
   <ul>
     <li><code>chassis.db</code> — your cards, review history, preferences (SQLite).</li>

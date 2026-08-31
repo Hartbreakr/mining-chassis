@@ -39,6 +39,7 @@ Yomitan / asbplayer / mpvacious
 - **⚡ Mine from a single word** — no context needed. Type it, get a full card with sentence, explanation, a CC-licensed picture, and native-sounding Japanese audio.
 - **🎯 Smart sense chooser** — ambiguous words (空 = そら *sky* / から *empty*) make you pick, so you never learn the wrong one.
 - **🧠 Spaced repetition built in** — SM-2 scheduling, Anki-style, no separate app.
+- **🗂️ Browse & manage** — search every card, edit any field, delete, and organize into decks (create / rename / delete / move).
 - **🎨 Calm by design** — clean dashboard, dark mode, your own accent color, focus mode for undistracted reviews.
 - **🔓 Bring your own model** — any LLM (local Ollama, Hermes, OpenRouter, a random CLI) and any TTS engine. Never vendor-locked.
 - **🧩 Pluginable** — drop a folder in and add features without touching the code.
@@ -138,7 +139,7 @@ tts_providers:
 | `POST /api/dig` | LLM nuance explanation |
 | `POST /api/tts` | text → speech (pluggable engines, edge-tts default) |
 | `POST /api/review` | SRS grade (0 again / 1 good / 2 easy) |
-| `/`, `/mine`, `/review`, `/settings`, `/help` | web UI + full user guide |
+| `/`, `/mine`, `/browse`, `/review`, `/settings`, `/help` | web UI + full user guide |
 
 ---
 

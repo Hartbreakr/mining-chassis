@@ -12,11 +12,12 @@
   <header class="topbar" id="topbar">
     <a class="brand" href="/">mining<span>chassis</span></a>
     <nav>
-      <a href="/mine" class="{{ 'active' if page == 'mine' else '' }}">Mine</a>
-      <a href="/review" class="{{ 'active' if page == 'review' else '' }}">Review</a>
-      <a href="/settings" class="{{ 'active' if page == 'settings' else '' }}">Settings</a>
-      <a href="/help" class="{{ 'active' if page == 'help' else '' }}">Guide</a>
-    </nav>
+          <a href="/mine" class="{{ 'active' if page == 'mine' else '' }}">Mine</a>
+          <a href="/browse" class="{{ 'active' if page == 'browse' else '' }}">Browse</a>
+          <a href="/review" class="{{ 'active' if page == 'review' else '' }}">Review</a>
+          <a href="/settings" class="{{ 'active' if page == 'settings' else '' }}">Settings</a>
+          <a href="/help" class="{{ 'active' if page == 'help' else '' }}">Guide</a>
+        </nav>
   </header>
   <main>{% block content %}{% endblock %}</main>
   <footer>self-hosted · JMdict © EDRDG (CC BY-SA 4.0)</footer>

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Browse · Mining Chassis{% endblock %}
+{% block content %}
+<div class="stack">
+
+  <div class="panel">
+    <div class="browse-toolbar">
+      <input type="search" id="q" placeholder="Search cards…" class="grow">
+      <select id="deck-filter">
+        <option value="">All decks</option>
+        {% for d in decks %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+      </select>
+      <button class="primary" id="new-deck-btn" type="button">+ New deck</button>
+    </div>
+    <p class="quiet" id="count"></p>
+  </div>
+
+  <div class="panel">
+    <table class="browse-table" id="browse-table">
+      <thead>
+        <tr>
+          <th>Card</th>
+          <th>Deck</th>
+          <th>Status</th>
+          <th>Added</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="quiet" id="empty" style="display:none">No cards yet. Mine one at <a href="/mine">Mine</a>.</p>
+  </div>
+
+  <div class="panel">
+    <p class="section-title">Decks</p>
+    <ul class="deck-list" id="deck-list"></ul>
+  </div>
+</div>
+
+<!-- edit modal -->
+<div class="modal-backdrop" id="modal" style="display:none">
+  <div class="modal">
+    <p class="section-title">Edit card</p>
+    <div id="edit-fields"></div>
+    <div class="field">
+      <label for="edit-deck">Deck</label>
+      <select id="edit-deck"></select>
+    </div>
+    <div class="field">
+      <label for="edit-tags">Tags (comma separated)</label>
+      <input id="edit-tags" placeholder="selfmine, vocab">
+    </div>
+    <div class="btn-row" style="justify-content:flex-end">
+      <button type="button" id="edit-cancel">Cancel</button>
+      <button type="button" class="primary" id="edit-save">Save</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const state = { notes: {{ notes | tojson }}, decks: {{ decks | tojson }}, editing: null };
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtDate(ts) { return new Date(ts * 1000).toLocaleDateString(); }
+function fmtInterval(d) {
+  if (!d || d <= 0) return 'new';
+  if (d < 1) return Math.round(d * 24) + 'h';
+  if (d < 30) return Math.round(d) + 'd';
+  return Math.round(d / 30) + 'mo';
+}
+function isDue(n) { return n.due && n.due <= Date.now() / 1000; }
+
+function render() {
+  const q = (document.getElementById('q').value || '').toLowerCase();
+  const deck = document.getElementById('deck-filter').value;
+  const rows = document.getElementById('rows');
+  const notes = state.notes.filter(n =>
+    (!deck || n.deck === deck) &&
+    (!q || JSON.stringify(n.fields).toLowerCase().includes(q)));
+  rows.innerHTML = '';
+  document.getElementById('count').textContent = notes.length + ' card' + (notes.length === 1 ? '' : 's');
+  document.getElementById('empty').style.display = notes.length ? 'none' : 'block';
+  for (const n of notes) {
+    const f = n.fields || {};
+    const primary = Object.values(f)[0] || '(no fields)';
+    const reading = f.Reading || f.reading || '';
+    const meaning = f.Meaning || f.meaning || f.Back || '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <div class="card-main">${esc(primary)}</div>
+        <div class="card-sub">${esc(reading)}${reading && meaning ? ' · ' : ''}${esc(meaning)}</div>
+      </td>
+      <td><span class="deck-chip">${esc(n.deck)}</span></td>
+      <td><span class="status ${isDue(n) ? 'due' : 'ok'}">${isDue(n) ? 'due' : fmtInterval(n.interval_days)}</span></td>
+      <td class="quiet">${fmtDate(n.created_at)}</td>
+      <td class="row-actions">
+        <button class="mini" data-edit="${n.id}">Edit</button>
+        <button class="mini danger" data-del="${n.id}">Delete</button>
+      </td>`;
+    rows.appendChild(tr);
+  }
+  renderDecks();
+}
+
+function renderDecks() {
+  const ul = document.getElementById('deck-list');
+  ul.innerHTML = '';
+  for (const d of state.decks) {
+    const count = state.notes.filter(n => n.deck === d).length;
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span class="deck-name">${esc(d)} <span class="quiet">(${count})</span></span>
+      <span class="row-actions">
+        <button class="mini" data-rename="${esc(d)}">Rename</button>
+        ${d !== 'Default' ? `<button class="mini danger" data-deldeck="${esc(d)}">Delete</button>` : ''}
+      </span>`;
+    ul.appendChild(li);
+  }
+}
+
+async function api(url, method, body) {
+  const r = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'request failed');
+  return j;
+}
+
+async function refresh() {
+  const j = await api('/api/notes', 'GET');
+  state.notes = j.notes;
+  render();
+}
+
+// search / filter
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('deck-filter').addEventListener('change', render);
+
+// row actions (delegated)
+document.getElementById('rows').addEventListener('click', async e => {
+  const edit = e.target.closest('[data-edit]');
+  const del = e.target.closest('[data-del]');
+  if (edit) openEdit(Number(edit.dataset.edit));
+  if (del) {
+    if (!confirm('Delete this card? This cannot be undone.')) return;
+    await api('/api/notes/' + del.dataset.del, 'DELETE');
+    await refresh();
+  }
+});
+
+// edit modal
+function openEdit(nid) {
+  const n = state.notes.find(x => x.id === nid);
+  if (!n) return;
+  state.editing = nid;
+  const fields = document.getElementById('edit-fields');
+  fields.innerHTML = '';
+  for (const [k, v] of Object.entries(n.fields || {})) {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    wrap.innerHTML = `<label>${esc(k)}</label><textarea data-field="${esc(k)}" rows="2">${esc(v)}</textarea>`;
+    fields.appendChild(wrap);
+  }
+  const deckSel = document.getElementById('edit-deck');
+  deckSel.innerHTML = state.decks.map(d => `<option ${d === n.deck ? 'selected' : ''}>${esc(d)}</option>`).join('');
+  document.getElementById('edit-tags').value = (n.tags || []).join(', ');
+  document.getElementById('modal').style.display = 'flex';
+}
+document.getElementById('edit-cancel').addEventListener('click', () => document.getElementById('modal').style.display = 'none');
+document.getElementById('edit-save').addEventListener('click', async () => {
+  const fields = {};
+  document.querySelectorAll('#edit-fields [data-field]').forEach(t => fields[t.dataset.field] = t.value);
+  const tags = document.getElementById('edit-tags').value.split(',').map(s => s.trim()).filter(Boolean);
+  await api('/api/notes/' + state.editing, 'PUT', { fields, deck: document.getElementById('edit-deck').value, tags });
+  document.getElementById('modal').style.display = 'none';
+  await refresh();
+});
+
+// new deck
+document.getElementById('new-deck-btn').addEventListener('click', async () => {
+  const name = prompt('New deck name:');
+  if (!name) return;
+  const j = await api('/api/decks', 'POST', { name });
+  state.decks = j.decks;
+  const sel = document.getElementById('deck-filter');
+  sel.innerHTML = '<option value="">All decks</option>' + state.decks.map(d => `<option>${esc(d)}</option>`).join('');
+  render();
+});
+
+// deck list actions
+document.getElementById('deck-list').addEventListener('click', async e => {
+  const ren = e.target.closest('[data-rename]');
+  const del = e.target.closest('[data-deldeck]');
+  if (ren) {
+    const name = prompt('Rename deck to:', ren.dataset.rename);
+    if (!name || name === ren.dataset.rename) return;
+    const j = await api('/api/decks/' + encodeURIComponent(ren.dataset.rename), 'PUT', { name });
+    state.decks = j.decks;
+    await refresh();
+  }
+  if (del) {
+    if (!confirm('Delete this deck? Its cards move to Default.')) return;
+    const j = await api('/api/decks/' + encodeURIComponent(del.dataset.deldeck), 'DELETE');
+    state.decks = j.decks;
+    await refresh();
+  }
+});
+
+render();
+</script>
+{% endblock %}
