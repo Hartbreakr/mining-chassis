@@ -1,0 +1,22 @@
+# Keep personal data and build cruft out of the Docker build context.
+# The Dockerfile only COPYs app/ + pyproject.toml, but the whole context is
+# still uploaded to the daemon — so exclude anything sensitive or bulky.
+.venv/
+__pycache__/
+*.pyc
+*.db
+data/
+media/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.git/
+.gitignore
+.gitattributes
+README.md
+LICENSE
+tests/
+examples/
+docker-compose.yml
+Dockerfile

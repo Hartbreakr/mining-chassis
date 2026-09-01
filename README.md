@@ -7,7 +7,7 @@
 ![MIT License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10+-blue)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED)
-![Tests](https://img.shields.io/badge/tests-55%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-62%20passing-brightgreen)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-100%25-6a5acd)
 
 ---

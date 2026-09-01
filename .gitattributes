@@ -1,0 +1,13 @@
+# Normalize line endings so git stops warning on every commit.
+# Source files stay LF; Windows tools that need CRLF get it automatically.
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
