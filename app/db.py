@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS prefs (
 def init_db(path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    # Required for ON DELETE CASCADE (notes->reviews) to actually fire, else
+    # deleting a note leaves a phantom review row that counts as due forever.
+    conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
     conn.execute("INSERT OR IGNORE INTO decks(name) VALUES ('Default')")
     conn.execute(
@@ -191,6 +194,10 @@ def update_note(conn, nid: int, fields: dict | None = None,
 
 
 def delete_note(conn, nid: int) -> bool:
+    # Belt-and-suspenders: delete the review row too. The reviews table has
+    # ON DELETE CASCADE, but SQLite only honors it when PRAGMA foreign_keys=ON
+    # (set in init_db); older connections may not have it.
+    conn.execute("DELETE FROM reviews WHERE note_id=?", (nid,))
     cur = conn.execute("DELETE FROM notes WHERE id=?", (nid,))
     conn.commit()
     return cur.rowcount > 0
