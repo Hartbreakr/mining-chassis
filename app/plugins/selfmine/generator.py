@@ -35,32 +35,62 @@ def _parse_llm_json(raw: str) -> dict:
 
 
 def fetch_image(query: str, media_dir, fetcher=None) -> str:
-    """Search Openverse and save the top thumbnail. Returns filename or ''.
+    """Search a CC image and save the top thumbnail. Returns filename or ''.
 
-    The API is occasionally slow/flaky; we try the full query then fall back
-    to its first word before giving up.
+    Tries Openverse first (no API key, occasionally flaky/empty), then falls
+    back to Wikimedia Commons (also no key, CC-licensed). Each source is tried
+    with the full query, then its first word, before giving up.
     """
     fetcher = fetcher or _http_fetch
-    tries = [query]
     first_word = query.split()[0] if query.split() else ""
-    if first_word and first_word != query:
-        tries.append(first_word)
-    for q in tries:
-        try:
-            data = json.loads(fetcher(OPENVERSE_API + urllib.parse.quote(q)))
-            results = data.get("results") or []
-            if not results:
+    fallback_queries = [q for q in (query, first_word) if q]
+    for q in fallback_queries:
+        for fn in (_fetch_openverse, _fetch_commons):
+            try:
+                fname = fn(q, media_dir, fetcher)
+                if fname:
+                    return fname
+            except Exception:
                 continue
-            url = results[0].get("thumbnail") or results[0].get("url", "")
-            if not url:
-                continue
-            img = fetcher(url, binary=True)
-            ext = ".jpg" if b"\xff\xd8" == img[:2] else ".png"
-            fname = "selfmine_" + re.sub(r"[^a-zA-Z0-9]+", "_", q)[:40] + ext
-            (media_dir / fname).write_bytes(img)
-            return fname
-        except Exception:
-            continue
+    return ""
+
+
+def _save_img(fetcher, url: str, slug: str, media_dir) -> str:
+    img = fetcher(url, binary=True)
+    if not img:
+        return ""
+    ext = ".jpg" if img[:2] == b"\xff\xd8" else ".png"
+    fname = "selfmine_" + re.sub(r"[^a-zA-Z0-9]+", "_", slug)[:40] + ext
+    (media_dir / fname).write_bytes(img)
+    return fname
+
+
+def _fetch_openverse(query: str, media_dir, fetcher) -> str:
+    data = json.loads(fetcher(OPENVERSE_API + urllib.parse.quote(query)))
+    results = data.get("results") or []
+    for r in results:
+        url = r.get("thumbnail") or r.get("url", "")
+        if url:
+            fname = _save_img(fetcher, url, query, media_dir)
+            if fname:
+                return fname
+    return ""
+
+
+def _fetch_commons(query: str, media_dir, fetcher) -> str:
+    api = ("https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+           "&gsrsearch={q}&gsrnamespace=6&gsrlimit=5&prop=imageinfo"
+           "&iiprop=url&iiurlwidth=400&format=json")
+    data = json.loads(fetcher(api.format(q=urllib.parse.quote(query))))
+    pages = (data.get("query") or {}).get("pages") or {}
+    for page in pages.values():
+        info = (page.get("imageinfo") or [{}])[0]
+        url = info.get("thumburl") or info.get("url", "")
+        if url and (page.get("title", "").lower().endswith(
+                (".jpg", ".jpeg", ".png", ".gif", ".webp"))):
+            fname = _save_img(fetcher, url, query, media_dir)
+            if fname:
+                return fname
     return ""
 
 
