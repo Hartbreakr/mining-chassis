@@ -14,12 +14,14 @@ def rpc(conn, action, params=None):
 
 
 def test_version(conn):
-    assert rpc(conn, "version") == {"result": 6, "error": None}
+    # Real AnkiConnect omits "error" on success (Yomitan throws if the key is
+    # present at all, even {"error": null}). Assert the key is absent.
+    assert rpc(conn, "version") == {"result": 6}
 
 
 def test_deck_names(conn):
     out = rpc(conn, "deckNames")
-    assert out["error"] is None
+    assert "error" not in out
     assert "Default" in out["result"]
 
 
@@ -33,7 +35,7 @@ def test_add_note_and_find(conn):
     note = {"deckName": "Default", "modelName": "Basic",
             "fields": {"Front": "ねこ", "Back": "cat"}, "tags": ["yomichan"]}
     out = rpc(conn, "addNote", {"note": note})
-    assert out["error"] is None
+    assert "error" not in out
     nid = out["result"]
     found = rpc(conn, "findNotes", {"query": "deck:Default"})
     assert nid in found["result"]
@@ -44,7 +46,7 @@ def test_add_note_and_find(conn):
 def test_duplicate_rejected(conn):
     note = {"deckName": "Default", "modelName": "Basic",
             "fields": {"Front": "ねこ", "Back": "cat"}}
-    assert rpc(conn, "addNote", {"note": dict(note)})["error"] is None
+    assert "error" not in rpc(conn, "addNote", {"note": dict(note)})
     dup = rpc(conn, "addNote", {"note": dict(note)})
     assert dup["result"] is None
     assert "duplicate" in dup["error"]
@@ -57,7 +59,7 @@ def test_multi(conn):
         {"action": "version"},
         {"action": "deckNames"},
     ]})
-    assert out["error"] is None
+    assert "error" not in out
     assert out["result"][0]["result"] == 6
     assert "Default" in out["result"][1]["result"]
 
@@ -68,5 +70,5 @@ def test_store_media(conn, tmp_path, monkeypatch):
     monkeypatch.setattr(ac, "MEDIA_DIR", tmp_path)
     out = rpc(conn, "storeMediaFile",
               {"filename": "x.mp3", "data": base64.b64encode(b"audio").decode()})
-    assert out["error"] is None
+    assert "error" not in out
     assert (tmp_path / "x.mp3").read_bytes() == b"audio"

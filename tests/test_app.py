@@ -26,11 +26,11 @@ def test_healthz(client):
 
 def test_ankiconnect_roundtrip(client):
     r = client.post("/", json={"action": "version", "version": 6})
-    assert r.json() == {"result": 6, "error": None}
+    assert r.json() == {"result": 6}   # error key omitted on success (AnkiConnect/Yomitan compat)
     r = client.post("/", json={"action": "addNote", "version": 6, "params": {"note": {
         "deckName": "Default", "modelName": "Basic",
         "fields": {"Front": "ねこ", "Back": "cat"}, "tags": ["yomichan"]}}})
-    assert r.json()["error"] is None
+    assert "error" not in r.json()
 
 
 def test_pages_render(client):

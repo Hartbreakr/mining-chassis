@@ -57,10 +57,14 @@ def _add_note(conn, params: dict):
 def build_handlers(conn):
     handlers = {
         "version": lambda p: API_VERSION,
+        "apiReflect": lambda p: _api_reflect(),
         "deckNames": lambda p: dbmod.deck_names(conn),
         "deckNamesAndIds": lambda p: {n: i for i, n in enumerate(dbmod.deck_names(conn))},
         "modelNames": lambda p: dbmod.model_names(conn),
         "modelFieldNames": lambda p: dbmod.model_field_names(conn, p.get("modelName", "")),
+        "createDeck": lambda p: dbmod.add_deck(conn, p.get("deck", "")) or "ok",
+        "getDecks": lambda p: dbmod.deck_names(conn),
+        "changeDeck": lambda p: None,
         "addNote": lambda p: _add_note(conn, p),
         "addNotes": lambda p: [
             _try(lambda n=n: _add_note(conn, {"note": n})) for n in p.get("notes", [])
@@ -81,6 +85,20 @@ def build_handlers(conn):
     return handlers
 
 
+def _api_reflect():
+    """Advertise supported actions (AnkiConnect's apiReflect), which Yomitan /
+    asbplayer may probe to confirm the server is usable before enabling decks/models."""
+    return {
+        "scopes": ["actions"],
+        "actions": [
+            "version", "apiReflect", "deckNames", "deckNamesAndIds", "getDecks",
+            "createDeck", "changeDeck", "modelNames", "modelFieldNames",
+            "addNote", "addNotes", "canAddNotes", "canAddNotesWithErrorDetail",
+            "findNotes", "notesInfo", "storeMediaFile", "requestPermission", "multi",
+        ],
+    }
+
+
 def _try(fn):
     try:
         return fn()
@@ -97,11 +115,14 @@ def handle(conn, body: dict) -> dict:
         results = []
         for sub in params.get("actions", []):
             results.append(handle(conn, sub))
-        return {"result": results, "error": None}
+        return {"result": results}
 
     if action not in handlers:
         return {"result": None, "error": f"unsupported action: {action}"}
     try:
-        return {"result": handlers[action](params), "error": None}
+        # Real AnkiConnect OMITS the "error" key on success. Yomitan throws on
+        # ANY response containing an "error" key — even {"error": null} — so we
+        # must not include it here, or Yomitan shows "Anki error: null" forever.
+        return {"result": handlers[action](params)}
     except Exception as exc:
         return {"result": None, "error": str(exc)}
