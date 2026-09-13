@@ -7,7 +7,7 @@
 ![MIT License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10+-blue)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED)
-![Tests](https://img.shields.io/badge/tests-62%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-69%20passing-brightgreen)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-100%25-6a5acd)
 
 ---
@@ -39,6 +39,7 @@ Yomitan / asbplayer / mpvacious
 - **⚡ Mine from a single word** — no context needed. Type it, get a full card with sentence, explanation, a CC-licensed picture, and native-sounding Japanese audio.
 - **🎯 Smart sense chooser** — ambiguous words (空 = そら *sky* / から *empty*) make you pick, so you never learn the wrong one.
 - **🧠 Spaced repetition built in** — SM-2 scheduling, Anki-style, no separate app.
+- **🎯 Study by category** — every deck is a category with its own due count; study just Kanji, just Verbs, or everything, with shuffle / interleave / oldest-first ordering.
 - **🗂️ Browse & manage** — search every card, edit any field, delete, and organize into decks (create / rename / delete / move).
 - **🎨 Calm by design** — clean dashboard, dark mode, your own accent color, focus mode for undistracted reviews.
 - **🔓 Bring your own model** — any LLM (local Ollama, Hermes, OpenRouter, a random CLI) and any TTS engine. Never vendor-locked.

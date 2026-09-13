@@ -10,6 +10,7 @@ GET  /, /review, /settings   web UI
 import threading
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -29,6 +30,21 @@ from .plugins.tts.engine import TTSRegistry, speak_to_media
 BASE = Path(__file__).resolve().parent
 
 app = FastAPI(title="Mining Chassis")
+
+# AnkiConnect-compatible servers must allow cross-origin requests: Yomitan,
+# asbplayer, and mpvacious all run as browser extensions (moz-extension:// or
+# chrome-extension:// origins) and POST JSON-RPC here. Without CORS the browser
+# blocks reading their responses — deck/model dropdowns come back empty even
+# though the server is fine. Allow all origins (it's a local LAN service; the
+# user already opts in by pointing tools at it).
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
 app.mount("/media", StaticFiles(directory=str(MEDIA_DIR)), name="media")
 templates = Jinja2Templates(directory=str(BASE / "templates"))
@@ -63,6 +79,7 @@ def _prefs() -> dict:
         "theme": dbmod.get_pref(conn, "theme", "system"),
         "accent": dbmod.get_pref(conn, "accent", "#7c9070"),
         "density": dbmod.get_pref(conn, "density", "comfortable"),
+        "study_order": dbmod.get_pref(conn, "study_order", scheduler.DEFAULT_ORDER),
     }
 
 
@@ -76,7 +93,7 @@ async def ankiconnect_endpoint(request: Request):
     if action in plugin_ctx.ankiconnect_actions:
         try:
             result = plugin_ctx.ankiconnect_actions[action](body.get("params", {}) or {})
-            return JSONResponse({"result": result, "error": None})
+            return JSONResponse({"result": result})
         except Exception as exc:
             return JSONResponse({"result": None, "error": str(exc)})
     out = ankiconnect.handle(conn, body)
@@ -242,13 +259,22 @@ def api_delete_deck(name: str):
 def index(request: Request):
     return templates.TemplateResponse(request, "index.html", {
         "prefs": _prefs(), "page": "home", "stats": scheduler.stats(conn),
+        "deck_stats": [d for d in scheduler.deck_stats(conn) if d["total"]],
         "host": HOST, "port": PORT,
     })
 
 
 @app.get("/review", response_class=HTMLResponse)
-def review_page(request: Request):
-    due = scheduler.due_notes(conn, limit=1)
+def review_page(request: Request, deck: str = ""):
+    """One card at a time from the study queue.
+
+    ?deck=<name> scopes the session to one category; empty = everything.
+    Card order follows the study_order preference (see scheduler.ORDER_MODES).
+    """
+    deck = deck if deck in dbmod.deck_names(conn) else ""
+    prefs = _prefs()
+    due = scheduler.due_notes(conn, limit=1, deck=deck or None,
+                              mode=prefs["study_order"])
     card = None
     remaining = 0
     intervals = {}
@@ -257,12 +283,13 @@ def review_page(request: Request):
         if note:
             fields = {k: v["value"] for k, v in note[0]["fields"].items()}
             built = cardbuilder.build_card(fields)
-            card = {"note_id": due[0], **built}
+            card = {"note_id": due[0], **built, "deck": note[0].get("deck", "")}
             intervals = scheduler.preview_intervals(conn, due[0])
-        remaining = scheduler.stats(conn)["due"]
+        remaining = scheduler.stats(conn, deck or None)["due"]
     return templates.TemplateResponse(request, "review.html", {
-        "prefs": _prefs(), "page": "review", "card": card,
+        "prefs": prefs, "page": "review", "card": card,
         "remaining": remaining, "intervals": intervals,
+        "deck": deck, "deck_stats": [d for d in scheduler.deck_stats(conn) if d["total"]],
     })
 
 
@@ -304,6 +331,9 @@ async def settings_save(request: Request):
     for key in ("theme", "accent", "density"):
         if form.get(key):
             dbmod.set_pref(conn, key, str(form[key]))
+    order = form.get("study_order")
+    if order in scheduler.ORDER_MODES:
+        dbmod.set_pref(conn, "study_order", str(order))
     prov = form.get("provider")
     if prov and prov in registry.names():
         registry.set_active(str(prov))

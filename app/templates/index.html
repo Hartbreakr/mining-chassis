@@ -17,6 +17,23 @@
     <p><a class="btn primary big" href="/mine" style="text-decoration:none">Mine a word</a></p>
     {% endif %}
   </div>
+
+  {% if deck_stats|length > 1 %}
+  <div class="panel stack">
+    <p class="section-title">By category</p>
+    <div class="deck-grid">
+      {% for d in deck_stats %}
+      <a class="deck-tile {{ 'empty' if not d.due else '' }}" href="/review?deck={{ d.deck | urlencode }}">
+        <span class="deck-name">{{ d.deck }}</span>
+        <span class="deck-due">{{ d.due }} due <span class="quiet">/ {{ d.total }}</span></span>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="quiet">Pick a category to study just that set. Make new categories on the
+      <a href="/browse">Browse</a> page.</p>
+  </div>
+  {% endif %}
+
   <div class="panel">
     <p class="section-title">Mining endpoint</p>
     <p class="quiet">Point Yomitan / asbplayer / mpvacious at

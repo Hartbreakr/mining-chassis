@@ -24,6 +24,21 @@
     </select>
   </div>
 
+  <p class="section-title">Study</p>
+  <div class="field">
+    <label for="study_order">Card order</label>
+    <select name="study_order" id="study_order">
+      {% for o, label in [('shuffle','shuffle — random order'),
+                          ('interleave','interleave — rotate between categories'),
+                          ('oldest','oldest — most overdue first'),
+                          ('newest','newest — recently added first')] %}
+      <option value="{{ o }}" {{ 'selected' if prefs.study_order == o else '' }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <p class="quiet">Shuffle and interleave keep the same order for the whole day, so a page
+    refresh won't reorder the cards mid-session.</p>
+
   <p class="section-title">Dig deeper (LLM)</p>
   <div class="field">
     <label for="provider">Active provider</label>

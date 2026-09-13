@@ -3,7 +3,14 @@
 {% block content %}
 {% if card %}
 <button class="focus-toggle" id="focusToggle" title="Focus mode">◐</button>
+<div class="review-scope">
+  <span class="scope-label">{{ deck if deck else 'All categories' }}</span>
+  <span class="quiet">·</span>
+  <span class="quiet">{{ remaining }} left</span>
+  <a class="quiet scope-change" href="#" id="changeScope">change</a>
+</div>
 <div class="panel review-card" id="card" data-note-id="{{ card.note_id }}">
+  {% if not deck and card.deck %}<div class="card-deck-tag">{{ card.deck }}</div>{% endif %}
   <div class="review-front">{{ card.front | safe }}</div>
   <div class="review-back hidden" id="back">{{ card.back | safe }}</div>
   <div class="btn-row" id="revealRow">
@@ -15,11 +22,38 @@
     <button class="grade easy" data-grade="2">Easy<span class="ivl">{{ intervals.easy }}</span></button>
   </div>
 </div>
-<p class="center quiet" style="margin-top:var(--space-3)">{{ remaining }} due</p>
 {% else %}
 <div class="panel center stack">
+  {% if deck %}
+  <h2>{{ deck }} — all done ✨</h2>
+  <p class="quiet">Nothing due in this category right now.</p>
+  <p><a class="btn" href="/review" style="text-decoration:none">Study everything</a></p>
+  {% else %}
   <h2>All done ✨</h2>
   <p class="quiet">Nothing due right now. Go mine something new.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{# Category picker — shown when there is more than one deck with cards #}
+{% if deck_stats|length > 1 %}
+<div class="panel stack study-picker" id="studyPicker" {% if card %}hidden{% endif %}>
+  <p class="section-title">Study a category</p>
+  <div class="deck-grid">
+    <a class="deck-tile {{ 'active' if not deck else '' }}" href="/review">
+      <span class="deck-name">Everything</span>
+      <span class="deck-due">{{ deck_stats|sum(attribute='due') }} due</span>
+    </a>
+    {% for d in deck_stats %}
+    <a class="deck-tile {{ 'active' if d.deck == deck else '' }} {{ 'empty' if not d.due else '' }}"
+       href="/review?deck={{ d.deck | urlencode }}">
+      <span class="deck-name">{{ d.deck }}</span>
+      <span class="deck-due">{{ d.due }} due <span class="quiet">/ {{ d.total }}</span></span>
+    </a>
+    {% endfor %}
+  </div>
+  <p class="quiet">Card order: <strong>{{ prefs.study_order }}</strong> —
+    change it in <a href="/settings">Settings</a>.</p>
 </div>
 {% endif %}
 {% endblock %}
@@ -27,6 +61,8 @@
 {% block scripts %}
 <script>
 const card = document.getElementById('card');
+const scope = new URLSearchParams(location.search).get('deck');
+const scopeQS = scope ? '?deck=' + encodeURIComponent(scope) : '';
 if (card) {
   const back = document.getElementById('back');
   const revealRow = document.getElementById('revealRow');
@@ -42,7 +78,7 @@ if (card) {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({note_id: +card.dataset.noteId, grade: +b.dataset.grade})
     });
-    location.reload();
+    location.href = '/review' + scopeQS;   // stay inside the chosen category
   });
   document.addEventListener('keydown', e => {
     if (e.key === ' ') { e.preventDefault(); reveal(); }
@@ -50,6 +86,13 @@ if (card) {
       gradeRow.querySelector(`[data-grade="${+e.key - 1}"]`).click();
   });
 }
+const picker = document.getElementById('studyPicker');
+const changeScope = document.getElementById('changeScope');
+if (changeScope && picker) changeScope.onclick = e => {
+  e.preventDefault();
+  picker.hidden = !picker.hidden;
+  if (!picker.hidden) picker.scrollIntoView({behavior: 'smooth'});
+};
 const focusToggle = document.getElementById('focusToggle');
 if (focusToggle) focusToggle.onclick = () =>
   document.getElementById('topbar').classList.toggle('hidden');
